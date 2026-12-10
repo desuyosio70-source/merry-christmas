@@ -13,7 +13,7 @@
   #intro h1 { margin: 0; font: italic bold clamp(30px, 8vw, 52px) Georgia, serif; color: #ffe9a8; text-shadow: 0 0 14px #ffc84a, 0 0 34px #ff9a3a; }
   #intro p { margin: 0; color: #9fb4d8; font: 13px monospace; }
   .btn { font: inherit; font-weight: bold; font-size: 17px; border: 1px solid #7ff3ff88; border-radius: 999px; padding: 13px 30px; cursor: pointer;
-         background: #0b1d33; color: #bff8ff; box-shadow: 0 0 18px #3fd8ff55, inset 0 0 12px #3fd8ff33; }
+         background: #0b1d33; color: #bff8ff; box-shadow: 0 0 18px #3fd8ff55, inset 0 0 12px #3fd8ff33; font-family: monospace; }
   #title { position: fixed; top: max(3.5vh, 52px); left: 0; right: 0; text-align: center; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 1.6s;
            font: italic bold clamp(28px, 7.5vw, 50px) Georgia, serif; color: #ffe9a8; text-shadow: 0 0 12px #ffc84a, 0 0 30px #ff9a3a; }
   #hint { position: fixed; bottom: 3vh; left: 0; right: 0; text-align: center; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .6s;
@@ -21,17 +21,6 @@
   .show { opacity: 1 !important; }
   #back { position: fixed; top: 12px; left: 12px; z-index: 4; display: none; font: 14px monospace; color: #bff8ff; background: #0b1d33cc;
           border: 1px solid #7ff3ff88; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
-  #gameBtn { position: fixed; top: 12px; right: 12px; z-index: 4; display: none; font: bold 13px monospace; color: #ffe9a8; background: #0b1d33cc;
-             border: 1px solid #ffc84a99; border-radius: 999px; padding: 8px 14px; cursor: pointer; box-shadow: 0 0 14px #ffc84a44; }
-  #menu { position: fixed; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center; background: #040611aa; }
-  #menu .panel { width: min(92vw, 420px); padding: 26px 22px; border: 1px solid #7ff3ff66; border-radius: 18px; background: #0b1d33ee; text-align: center;
-                 box-shadow: 0 0 40px #3fd8ff33, inset 0 0 20px #3fd8ff22; font-family: monospace; }
-  #menu h2 { margin: 0 0 6px; color: #7ff3ff; letter-spacing: 3px; text-shadow: 0 0 12px #3fd8ff; }
-  #menu p { color: #cfe8ff; font-size: 13px; line-height: 1.8; margin: 8px 0 16px; }
-  #menu .result { font-size: 26px; color: #ffe066; text-shadow: 0 0 14px #ffc84a; margin: 6px 0; min-height: 1em; }
-  #menu .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  #menu .small { color: #6f86a8; font-size: 11px; margin: 14px 0 6px; }
-  #menuBack { background: none; border: 0; color: #9fb4d8; font: 13px monospace; text-decoration: underline; cursor: pointer; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -41,32 +30,20 @@
 <script>
 const CONFIG = {
   title: "Merry Christmas",
-  // 3つめの箱から出てくるメッセージ（1行9文字くらいまで）
-  message: ["いつもありがとう", "大好きだよ"],
-  // 2つめの箱から出てくるプーさんの画像（index.html と同じ場所に置く）
-  poohImage: "pooh.jpg",
-  poohSays: "メリークリスマス！",
+  // 赤い大きな箱から出てくる文字（1行9文字くらいまで）
+  message: ["38点"],
 };
 </script>
 <!-- ========================================== -->
 
 <div id="intro">
   <h1 id="introTitle"></h1>
-  <button class="btn" id="start">▶ run christmas.js</button>
+  <button class="btn" id="start">▶ python christmas.py</button>
   <p>tap to start · 🔊 sound on</p>
 </div>
 <div id="title"></div>
 <div id="hint"></div>
 <button id="back">← もどる</button>
-<button id="gameBtn">🎮 GAME</button>
-<div id="menu"><div class="panel">
-  <h2>PRESENT CATCH</h2>
-  <div class="result" id="result"></div>
-  <p>サンタが落とすプレゼントをキャッチ！<br>🎁 +1　⭐ +3　● 石炭 −2　·　30秒</p>
-  <div class="row"><button class="btn" data-n="1">1人であそぶ</button><button class="btn" data-n="2">2人で対戦</button></div>
-  <div class="small">ドラッグ / タップで移動　·　1P: A D　2P: ← →<br>2人対戦は画面の左右で分かれて操作</div>
-  <button id="menuBack">ツリーにもどる</button>
-</div></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -82,12 +59,27 @@ try {
   if (m) {
     const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
     const str = (v, n) => typeof v === 'string' && v.trim() ? v.slice(0, n) : null;
-    CONFIG.title = str(j.t, 24) || CONFIG.title; CONFIG.poohSays = str(j.p, 30) || CONFIG.poohSays;
+    CONFIG.title = str(j.t, 24) || CONFIG.title;
     if (Array.isArray(j.m)) { const msg = j.m.map(v => str(v, 12)).filter(Boolean).slice(0, 3); if (msg.length) CONFIG.message = msg; }
   }
 } catch (e) { /* 壊れたURLはふつうの文字で表示 */ }
 $('#introTitle').textContent = $('#title').textContent = CONFIG.title;
 const canHover = matchMedia('(hover: hover)').matches;
+
+// ツリーや箱の粒は、このPythonコードの文字を順番に使う
+const CODE = `import math, random
+def grow(tree, h=1.0):
+    for y in range(int(h * 40)):
+        r = (1 - y / 40) * 0.42
+        tree.append([math.cos(a) * r for a in range(360)])
+    return tree
+class Santa:
+    def fly(self, sky): yield from sky.stars
+gifts = {name: random.choice(COLORS) for name in family}
+while True:
+    snow.fall(); lights.blink()
+print("Merry Christmas")`.replace(/\s+/g, "");
+let ci = 0; const nextCh = () => CODE[ci++ % CODE.length];
 
 // ================= 音（WebAudio・ファイル不要） =================
 let ac;
@@ -106,6 +98,39 @@ function jingle() {   // Jingle Bells（パブリックドメイン）
     .reduce((t, [f, d]) => (tone(f, t, d * q + .3, "triangle", .06), tone(f * 2, t, .15, "sine", .02), t + d * q), 0);
 }
 
+// ================= 月（ピクセルごとに陰影・海・クレーターを計算） =================
+function seeded(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hash2 = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+function vnoise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash2(i, j), b = hash2(i + 1, j), c = hash2(i, j + 1), d = hash2(i + 1, j + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const fbm = (x, y) => { let s = 0, a = .5; for (let o = 0; o < 4; o++) { s += a * vnoise(x, y); x *= 2.03; y *= 2.03; a *= .5; } return s / .9375; };
+function makeMoon(r) {
+  r = Math.max(8, Math.round(r)); const s = 2 * r + 4, c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d'), im = g.createImageData(s, s), R = seeded(11);
+  const maria = [[-.28, -.3, .36], [.18, -.38, .28], [.3, .02, .3], [-.02, .12, .24], [-.38, .22, .2], [.08, .46, .16], [-.12, -.05, .18]];
+  const craters = Array.from({ length: 46 }, () => { const a = R() * TAU, d = Math.sqrt(R()) * .92; return [Math.cos(a) * d, Math.sin(a) * d, .025 + Math.pow(R(), 2.6) * .15]; });
+  craters.push([-.05, .72, .09]);   // 下のほうの明るいクレーター
+  for (let py = 0; py < s; py++) for (let px = 0; px < s; px++) {
+    const u = (px - s / 2 + .5) / r, v = (py - s / 2 + .5) / r, d = Math.hypot(u, v); if (d > 1.02) continue;
+    const nz = Math.sqrt(Math.max(0, 1 - d * d));
+    let m = 0; for (const [x, y, rr] of maria) { const k = clamp01(1 - Math.hypot(u - x, v - y) / rr); m = Math.max(m, k * k * (3 - 2 * k)); }
+    m = clamp01(m * (.6 + .8 * fbm(u * 3 + 5, v * 3 + 5)));
+    let val = .93 - .36 * m + (fbm(u * 10, v * 10) - .5) * .18;
+    for (const [x, y, rr] of craters) {
+      const dx = u - x, dy = v - y, q = Math.hypot(dx, dy) / rr; if (q > 1.3) continue;
+      const side = (dx * .7 + dy * .7) / (q * rr + 1e-6);   // 光は左上から
+      if (q < 1) val += -.06 + .14 * side * q * q; else val += .07 * (1.3 - q) / .3 * (1 - side) * .5;
+    }
+    val *= .58 + .42 * Math.pow(nz, .45);   // ふちを少し暗く
+    const a = clamp01((1 - d) * r + .5), i = (py * s + px) * 4;
+    im.data[i] = Math.min(255, 252 * val); im.data[i + 1] = Math.min(255, 246 * val); im.data[i + 2] = Math.min(255, 228 * val); im.data[i + 3] = a * 255;
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+
 // ================= 画面・カメラ =================
 const cv = $('#c'), ctx = cv.getContext('2d');
 let W, H, S, CX, GY, bg;
@@ -121,13 +146,11 @@ function resize() {
   const g = bg.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#03040d"); gr.addColorStop(.7, "#0a1430"); gr.addColorStop(1, "#101a36");
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  const mx = W * .16, my = H * .3, mr = Math.min(W, H) * .055;
-  const mg = g.createRadialGradient(mx, my, mr * .5, mx, my, mr * 4); mg.addColorStop(0, "#fff6d655"); mg.addColorStop(1, "transparent");
-  g.fillStyle = mg; g.fillRect(0, 0, W, H);
-  for (let y = -mr; y <= mr; y += 3) for (let x = -mr; x <= mr; x += 3) {
-    if (Math.hypot(x, y) > mr) continue;
-    g.fillStyle = Math.sin(x * .3) * Math.cos(y * .25) > .55 ? "#d8cfae" : "#fff6d6"; g.fillRect(mx + x, my + y, 2.4, 2.4);
+  const mx = W * .18, my = H * .24, mr = Math.min(W, H) * .075;
+  for (const [k, a] of [[6, "#ffeec522"], [2.2, "#fff4d84a"]]) {
+    const mg = g.createRadialGradient(mx, my, mr * .9, mx, my, mr * k); mg.addColorStop(0, a); mg.addColorStop(1, "transparent"); g.fillStyle = mg; g.fillRect(0, 0, W, H);
   }
+  const moon = makeMoon(mr * dpr); g.drawImage(moon, mx - moon.width / dpr / 2, my - moon.height / dpr / 2, moon.width / dpr, moon.height / dpr);
   for (const [base, amp, col, step] of [[H * .66, H * .05, "#1b2748", 5], [H * .72, H * .035, "#243358", 4]]) {
     for (let x = 0; x < W; x += step) {
       const top = base - amp * (Math.sin(x * .011) + .6 * Math.sin(x * .027 + 1) + .3 * Math.sin(x * .06 + 2));
@@ -138,7 +161,7 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 // 文字のスプライト（コードの粒）をキャッシュ
-const GLYPH = "01*+#x<>{}=/;".split(""), sprites = {};
+const sprites = {};
 function sprite(col, ch) {
   const key = col + ch; if (sprites[key]) return sprites[key];
   const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
@@ -158,14 +181,14 @@ function glow(col) {
 // ツリー：幹 → 葉（下から上へ育つ）→ ガーランド → オーナメント → 星。tb = 生える時刻(秒)
 const tree = [], lights = [];
 const R = u => .42 * (1 - u * .93) * (.7 + .3 * (1 - (u * 5 % 1)));   // 段々になった円すい
-const P = (x, y, z, col, ch, tb, sz = .022) => ({ x, y, z, col, ch: ch || pick(GLYPH), tb, sz });
+const P = (x, y, z, col, ch, tb, sz = .022) => ({ x, y, z, col, ch: ch || nextCh(), tb, sz });
 for (let i = 0; i < 260; i++) { const h = Math.random(), a = rnd(0, TAU); tree.push(P(Math.cos(a) * .045, -h * .16, Math.sin(a) * .045, pick(["#8a5a2b", "#6b4220", "#a8703a"]), null, h * .9)); }
 for (let i = 0; i < 4200; i++) {
   const u = Math.random(), a = rnd(0, TAU), r = R(u) * Math.sqrt(rnd(.35, 1)), tier = u * 5 % 1;
   const col = tier < .12 && Math.random() < .35 ? "#e8f4ff" : pick(["#1f8f3a", "#2fae4a", "#48c75e", "#167a30", "#5fd376"]);
   tree.push(P(Math.cos(a) * r, -.12 - u * .88, Math.sin(a) * r, col, null, 1 + u * 3.4 + rnd(0, .4)));
 }
-for (let i = 0; i < 420; i++) { const u = i / 420, a = u * TAU * 6.5, r = R(u) + .012; tree.push(P(Math.cos(a) * r, -.12 - u * .88, Math.sin(a) * r, "#ffd66b", pick(["*", "+", "."]), 4.8 + (1 - u) * 1.4, .018)); }
+for (let i = 0; i < 420; i++) { const u = i / 420, a = u * TAU * 6.5, r = R(u) + .012; tree.push(P(Math.cos(a) * r, -.12 - u * .88, Math.sin(a) * r, "#ffd66b", null, 4.8 + (1 - u) * 1.4, .018)); }
 for (let b = 0; b < 26; b++) {
   const u = rnd(.04, .9), a = rnd(0, TAU), r = R(u) * .97, col = pick(["#e02a3c", "#ffcc33", "#3fa9ff", "#e84393", "#e02a3c"]), tb = 6.4 + rnd(0, 1.4);
   const bx = Math.cos(a) * r, by = -.12 - u * .88, bz = Math.sin(a) * r;
@@ -177,32 +200,82 @@ for (let i = 0; i < 260; i++) {   // 星（5つのとがり）
   let x, y; do { x = rnd(-1, 1); y = rnd(-1, 1); } while (Math.hypot(x, y) > starR(Math.atan2(y, x) + Math.PI / 2));
   tree.push(P(x * .075, -1.06 + y * .075, rnd(-.012, .012), "#ffe066", pick(["*", "+"]), 8 + rnd(0, .3), .017));
 }
-for (let i = 0; i < 700; i++) { const r = Math.sqrt(Math.random()) * .8, a = rnd(0, TAU); tree.push(P(Math.cos(a) * r, 0, Math.sin(a) * r * .9, pick(["#cfe6ff", "#9fc4ee", "#ffffff"]), pick([".", "*", "'"]), r * 1.2 - .6, .016)); }
+for (let i = 0; i < 700; i++) { const r = Math.sqrt(Math.random()) * .8, a = rnd(0, TAU); tree.push(P(Math.cos(a) * r, 0, Math.sin(a) * r * .9, pick(["#cfe6ff", "#9fc4ee", "#ffffff"]), null, r * 1.2 - .6, .016)); }
 for (let i = 0; i < 44; i++) { const u = rnd(.05, .95), a = rnd(0, TAU); lights.push({ x: Math.cos(a) * (R(u) + .01), y: -.12 - u * .88, z: Math.sin(a) * (R(u) + .01), col: pick(["#ff4d6d", "#ffd23f", "#4dd6ff", "#b388ff", "#7dff9a", "#ff9f43"]), p: rnd(0, 6), tb: 7.4 + u }); }
 
-// プレゼントの箱（粒）：本体・リボン・ふた・ちょうちょ結び
-const BW = .17, BH = .15, LH = .035;
-function boxModel(col, rib) {
-  const pts = [], add = (x, y, z, lid, face) => { const onRib = Math.abs(x) < .016 || Math.abs(z) < .016; pts.push({ x, y, z, col: onRib ? rib : col, ch: onRib ? "=" : pick(["#", "x", "+", "0"]), lid, face, sz: .02 }); };
-  for (let i = 0; i < 520; i++) {   // 本体（上面なし）
-    const f = i % 5, u = rnd(-.5, .5) * BW, v = -rnd(0, BH - LH);
-    if (f === 0) add(u, v, BW / 2, 0, 0); else if (f === 1) add(u, v, -BW / 2, 0, 1); else if (f === 2) add(BW / 2, v, u, 0, 2); else if (f === 3) add(-BW / 2, v, u, 0, 3); else add(u, 0, rnd(-.5, .5) * BW, 0, 4);
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = a => { const m = Math.hypot(...a) || 1; return [a[0] / m, a[1] / m, a[2] / m]; };
+const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+// プレゼント：海外の家みたいにツリーの下へ乱雑に。大きさ・向き・傾きがバラバラ、1つは上に積んである
+const gifts = [
+  { x: -.34, z: .30, w: .21, h: .17, d: .18, yaw: .35, col: "#c8102e", rib: "#ffd66b", kind: "text" },
+  { x: -.36, z: .31, w: .12, h: .09, d: .11, yaw: -.3, col: "#f2f2f2", rib: "#e02a3c", kind: "star", on: 0 },
+  { x: -.11, z: .50, w: .14, h: .11, d: .13, yaw: -.5, col: "#1f8f3a", rib: "#ff8fab", kind: "rose" },
+  { x: .14, z: .55, w: .16, h: .12, d: .12, yaw: .25, col: "#2d6cdf", rib: "#ffffff", kind: "heart" },
+  { x: .37, z: .33, w: .17, h: .21, d: .15, yaw: -.3, col: "#d9a520", rib: "#c8102e", kind: "snow" },
+  { x: .58, z: .13, w: .12, h: .1, d: .12, yaw: .7, roll: .22, col: "#8e44ad", rib: "#e0e0e0", kind: "bell" },
+];
+gifts.forEach((g, i) => {
+  g.roll = g.roll || 0; g.y0 = g.on !== undefined ? -gifts[g.on].h : -g.w / 2 * Math.abs(Math.sin(g.roll));
+  g.tb = 9.2 + i * .25 + (g.on !== undefined ? .8 : 0); g.opened = false; g.bb = null; g.pts = boxModel(g); g.solid = solidModel(g);
+});
+const order = gifts.map((g, i) => i).sort((a, b) => gifts[a].x - gifts[b].x);   // ← → キーで選ぶ順番
+function gpos(g, x, y, z) {   // 箱の中の座標 → 床の上の座標（傾き・向き）
+  const cr = Math.cos(g.roll), sr = Math.sin(g.roll), cy = Math.cos(g.yaw), sy = Math.sin(g.yaw);
+  [x, y] = [x * cr - y * sr, x * sr + y * cr];
+  return [g.x + x * cy + z * sy, g.y0 + y, g.z - x * sy + z * cy];
+}
+
+// 箱（粒）：本体・リボン・ふた・ちょうちょ結び
+function boxModel(g) {
+  const { w, h, d } = g, lh = Math.min(.035, h * .25), rw = Math.min(w, d) * .09, n = (w * d + 2 * h * (w + d)) / .175, pts = [];
+  const add = (x, y, z, lid, face) => { const onRib = Math.abs(x) < rw || Math.abs(z) < rw; pts.push({ x, y, z, col: onRib ? g.rib : g.col, ch: onRib ? "=" : nextCh(), lid, face, sz: .02 }); };
+  for (let i = 0; i < 520 * n; i++) {   // 本体（上面なし）
+    const f = i % 5, v = -rnd(0, h - lh);
+    if (f === 0) add(rnd(-.5, .5) * w, v, d / 2, 0, 0); else if (f === 1) add(rnd(-.5, .5) * w, v, -d / 2, 0, 1);
+    else if (f === 2) add(w / 2, v, rnd(-.5, .5) * d, 0, 2); else if (f === 3) add(-w / 2, v, rnd(-.5, .5) * d, 0, 3); else add(rnd(-.5, .5) * w, 0, rnd(-.5, .5) * d, 0, 4);
   }
-  const L = BW + .014;
-  for (let i = 0; i < 260; i++) {   // ふた
-    const f = i % 5, u = rnd(-.5, .5) * L, v = -BH + rnd(0, LH);
-    if (f === 0) add(u, v, L / 2, 1); else if (f === 1) add(u, v, -L / 2, 1); else if (f === 2) add(L / 2, v, u, 1); else if (f === 3) add(-L / 2, v, u, 1); else add(u, -BH, rnd(-.5, .5) * L, 1);
+  const Lw = w + .012, Ld = d + .012;
+  for (let i = 0; i < 260 * n; i++) {   // ふた
+    const f = i % 5, v = -h + rnd(0, lh);
+    if (f === 0) add(rnd(-.5, .5) * Lw, v, Ld / 2, 1); else if (f === 1) add(rnd(-.5, .5) * Lw, v, -Ld / 2, 1);
+    else if (f === 2) add(Lw / 2, v, rnd(-.5, .5) * Ld, 1); else if (f === 3) add(-Lw / 2, v, rnd(-.5, .5) * Ld, 1); else add(rnd(-.5, .5) * Lw, -h, rnd(-.5, .5) * Ld, 1);
   }
-  for (let i = 0; i < 90; i++) { const a = rnd(0, TAU), s = i % 2 ? 1 : -1; pts.push({ x: s * (.03 + Math.cos(a) * .03), y: -BH - .025 + Math.sin(a) * .022, z: 0, col: rib, ch: "@", lid: 1, sz: .018 }); }
+  const k = Math.min(1, w / .17);
+  for (let i = 0; i < 90; i++) { const a = rnd(0, TAU), s = i % 2 ? 1 : -1; pts.push({ x: s * (.03 + Math.cos(a) * .03) * k, y: -h - (.022 + Math.sin(a) * .02) * k, z: 0, col: g.rib, ch: "@", lid: 1, sz: .018 }); }
   return pts;
 }
-const gifts = [
-  { x: -.44, z: .34, col: "#e02a3c", rib: "#ffd66b", kind: "rose" },
-  { x: 0, z: .5, col: "#2fae4a", rib: "#ff8fab", kind: "pooh" },
-  { x: .44, z: .34, col: "#3f7bff", rib: "#ffffff", kind: "text" },
-].map((g, i) => ({ ...g, pts: boxModel(g.col, g.rib), tb: 9.2 + i * .3, opened: false, bb: null }));
+// 箱（立体）：目の前に来たときは面で描く。面ごとに外向きの法線をそろえておく
+function solidModel(g) {
+  const { w, h, d } = g, lh = Math.min(.035, h * .25), hw = w / 2, hd = d / 2, yb = -(h - lh), rw = Math.min(w, d) * .09, e = .0015, out = [];
+  const R4 = (ax, val, a0, a1, b0, b1) => [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(([a, b]) => ax === 'z' ? [a, b, val] : ax === 'x' ? [val, b, a] : [a, val, b]);
+  const wind = (v, n0) => dot(cross(sub(v[1], v[0]), sub(v[2], v[0])), n0) < 0 ? v.slice().reverse() : v;
+  const quad = (v, n0, lid, face, ribs = [], col = g.col, ts = false) => out.push({ v: wind(v, n0), c: rgbOf(col), lid, face, ts, rib: ribs.map(r => wind(r, n0)) });
+  // 本体（前・後・右・左・底）
+  quad(R4('z', hd, -hw, hw, 0, yb), [0, 0, 1], 0, 0, [R4('z', hd + e, -rw, rw, 0, yb)]);
+  quad(R4('z', -hd, -hw, hw, 0, yb), [0, 0, -1], 0, 1, [R4('z', -hd - e, -rw, rw, 0, yb)]);
+  quad(R4('x', hw, -hd, hd, 0, yb), [1, 0, 0], 0, 2, [R4('x', hw + e, -rw, rw, 0, yb)]);
+  quad(R4('x', -hw, -hd, hd, 0, yb), [-1, 0, 0], 0, 3, [R4('x', -hw - e, -rw, rw, 0, yb)]);
+  quad(R4('y', 0, -hw, hw, -hd, hd), [0, 1, 0], 0, 4, [R4('y', e, -rw, rw, -hd, hd), R4('y', e, -hw, hw, -rw, rw)]);
+  // ふた
+  const Lw = hw + .006, Ld = hd + .006, yT = -h, yS = -h + lh;
+  quad(R4('y', yT, -Lw, Lw, -Ld, Ld), [0, -1, 0], 1, undefined, [R4('y', yT - e, -rw, rw, -Ld, Ld), R4('y', yT - e, -Lw, Lw, -rw, rw)]);
+  quad(R4('z', Ld, -Lw, Lw, yS, yT), [0, 0, 1], 1, undefined, [R4('z', Ld + e, -rw, rw, yS, yT)]);
+  quad(R4('z', -Ld, -Lw, Lw, yS, yT), [0, 0, -1], 1, undefined, [R4('z', -Ld - e, -rw, rw, yS, yT)]);
+  quad(R4('x', Lw, -Ld, Ld, yS, yT), [1, 0, 0], 1, undefined, [R4('x', Lw + e, -rw, rw, yS, yT)]);
+  quad(R4('x', -Lw, -Ld, Ld, yS, yT), [-1, 0, 0], 1, undefined, [R4('x', -Lw - e, -rw, rw, yS, yT)]);
+  // ちょうちょ結び（輪っか2つ＋結び目、両面）
+  const k = Math.min(1, w / .17), zw = .011 * k;
+  for (const s of [-1, 1]) for (let i = 0; i < 14; i++) {
+    const p = a => [s * (.03 + Math.cos(a) * .03) * k, -h - (.022 + Math.sin(a) * .02) * k];
+    const [x0, y0] = p(i / 14 * TAU), [x1, y1] = p((i + 1) / 14 * TAU);
+    quad([[x0, y0, -zw], [x1, y1, -zw], [x1, y1, zw], [x0, y0, zw]], [0, 0, 1], 1, undefined, [], g.rib, true);
+  }
+  quad(R4('z', zw, -.012 * k, .012 * k, -h - .026 * k, -h), [0, 0, 1], 1, undefined, [], g.rib, true);
+  return out;
+}
 
-// 中身①：バラ（3Dローズの式）
+// 中身：どれも粒（コードの文字）でできた立体
 function roseModel() {
   const pts = [];
   for (const xr of [1, .9, .78, .64, .5, .36, .22]) for (let j = 0; j < 900; j++) {
@@ -211,111 +284,135 @@ function roseModel() {
     const yv = 1.95653 * xr * xr * Math.pow(1.27689 * xr - 1, 2) * Math.sin(phi);
     const r = X * (xr * Math.sin(phi) + yv * Math.cos(phi)), h = X * (xr * Math.cos(phi) - yv * Math.sin(phi));
     const col = xr > .85 ? "#c2185b" : xr > .6 ? "#f0457e" : xr > .4 ? "#ff7aa8" : "#ffd6e4";
-    pts.push({ x: r * Math.sin(th) * .3, y: -h * .3 - .04, z: r * Math.cos(th) * .3, col, ch: pick(GLYPH), sz: .016 });
+    pts.push({ x: r * Math.sin(th) * .3, y: -h * .3 - .04, z: r * Math.cos(th) * .3, col, ch: nextCh(), sz: .016 });
   }
   for (let i = 0; i < 420; i++) { const y = rnd(-.04, .55); pts.push({ x: .03 * Math.sin(y * 6) + rnd(-.008, .008), y, z: rnd(-.008, .008), col: pick(["#2fae4a", "#48c75e"]), ch: pick(["|", "/", "1"]), sz: .02 }); }
   for (const [y0, dir] of [[.22, -1], [.34, 1]]) for (let i = 0; i < 160; i++) {
     const u = Math.random(), w = .05 * Math.sin(Math.PI * u) * rnd(-1, 1);
-    pts.push({ x: dir * u * .2 + .03 * Math.sin(y0 * 6), y: y0 - u * .08 + w * .3, z: w, col: pick(["#2fae4a", "#5fd376", "#1f8f3a"]), ch: pick(GLYPH), sz: .02 });
+    pts.push({ x: dir * u * .2 + .03 * Math.sin(y0 * 6), y: y0 - u * .08 + w * .3, z: w, col: pick(["#2fae4a", "#5fd376", "#1f8f3a"]), ch: nextCh(), sz: .02 });
   }
   return pts;
 }
-// 中身②：プーさん（もらった画像のピクセルを粒にする）
-let poohPts = null;
-function loadPooh() {
-  const img = new Image();
-  img.onload = () => {
-    try {
-      const w = 76, h = Math.round(w * img.height / img.width), c = document.createElement('canvas'); c.width = w; c.height = h;
-      const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, pts = [];
-      const keep = new Uint8Array(w * h), dist = new Float32Array(w * h);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0;
-        keep[y * w + x] = !(b > r && b > 150 && sat > .15) && !(sat < .38 && mx > 200);   // 水色の背景・クリーム色の壁を抜く
-      }
-      // ふちからの距離（2パスの距離変換）→ ふくらませて立体に
-      for (let pass = 0; pass < 2; pass++) for (let k = 0; k < w * h; k++) {
-        const j = pass ? w * h - 1 - k : k, x = j % w, y = j / w | 0, sgn = pass ? 1 : -1; if (!keep[j]) { dist[j] = 0; continue; }
-        const a = x + sgn >= 0 && x + sgn < w ? dist[j + sgn] : 0, b = y + sgn >= 0 && y + sgn < h ? dist[j + sgn * w] : 0;
-        dist[j] = pass ? Math.min(dist[j], Math.min(a, b) + 1) : Math.min(a, b) + 1;
-      }
-      let D = 1; for (const v of dist) D = Math.max(D, v);
-      const q = v => Math.min(255, Math.round(v / 28) * 28), sp = .78 / w;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const j = y * w + x; if (!keep[j]) continue;
-        const i = j * 4, Z = .17 * Math.sqrt(dist[j] / D), X = (x / w - .5) * .78, Y = (y / h - .5) * .78 * h / w;
-        pts.push({ x: X, y: Y, z: Z, col: `rgb(${q(d[i])},${q(d[i + 1])},${q(d[i + 2])})`, ch: pick(["0", "1"]), sz: sp * 2 },
-                 { x: X, y: Y, z: -Z, col: `rgb(${q(d[i] * .7)},${q(d[i + 1] * .65)},${q(d[i + 2] * .6)})`, ch: pick(["0", "1"]), sz: sp * 2 });
-      }
-      poohPts = pts;
-    } catch (e) { poohPts = textModel(["🍯", CONFIG.poohSays]); }   // file:// で開いたときなど
-  };
-  img.onerror = () => { poohPts = textModel(["🍯", CONFIG.poohSays]); };
-  img.src = CONFIG.poohImage;
+function heartModel() {
+  const pts = [];
+  for (let i = 0; i < 2800; i++) {
+    const t = rnd(0, TAU), v = Math.acos(rnd(-1, 1)), s = Math.sin(v), z = Math.cos(v) * .13;
+    const x = 16 * Math.pow(Math.sin(t), 3) * s * .016, y = (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * s + 2.5) * .016;
+    pts.push({ x, y, z, col: z > .06 ? "#ffb3c6" : z > -.04 ? pick(["#ff4d6d", "#ff6f8f"]) : "#c2185b", ch: nextCh(), sz: .017 });
+  }
+  return pts;
 }
-// 中身③：メッセージの文字を粒に
+function snowModel() {
+  const pts = [], line = (x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) { const u = Math.random(), z = rnd(-.012, .012);
+    pts.push({ x: x0 + (x1 - x0) * u + rnd(-.004, .004), y: y0 + (y1 - y0) * u + rnd(-.004, .004), z, col: pick(["#e8f6ff", "#ffffff", "#8fd8ff"]), ch: nextCh(), sz: .016 }); } };
+  for (let k = 0; k < 6; k++) {
+    const a = k * TAU / 6, c = Math.cos(a), s = Math.sin(a), L = .34;
+    line(0, 0, c * L, s * L, 260);
+    for (const [r, len] of [[.4, .12], [.65, .09], [.85, .05]]) for (const sg of [-1, 1]) {
+      const b = a + sg * Math.PI / 3; line(c * L * r, s * L * r, c * L * r + Math.cos(b) * len, s * L * r + Math.sin(b) * len, 60);
+    }
+  }
+  for (let i = 0; i < 160; i++) { const a = rnd(0, TAU), r = rnd(0, .06); pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, z: rnd(-.02, .02), col: "#ffffff", ch: nextCh(), sz: .016 }); }
+  return pts;
+}
+function star3dModel() {
+  const pts = [];
+  for (let i = 0; i < 2600; i++) {
+    let x, y; do { x = rnd(-1, 1); y = rnd(-1, 1); } while (Math.hypot(x, y) > starR(Math.atan2(y, x) + Math.PI / 2));
+    const q = Math.hypot(x, y) / starR(Math.atan2(y, x) + Math.PI / 2), z = (1 - q) * .1 * (i % 2 ? 1 : -1);
+    pts.push({ x: x * .32, y: y * .32, z, col: q < .4 ? "#fff6c2" : pick(["#ffe066", "#ffd23f", "#ffb627"]), ch: nextCh(), sz: .017 });
+  }
+  return pts;
+}
+function bellModel() {
+  const pts = [];
+  for (let i = 0; i < 2600; i++) {
+    const hh = Math.random(), a = rnd(0, TAU), r = (.3 + .5 * Math.pow(hh, 2.2) + (hh > .85 ? (hh - .85) * 1.4 : 0)) * .3, band = hh > .74 && hh < .8;
+    pts.push({ x: Math.cos(a) * r, y: (hh - .55) * .36, z: Math.sin(a) * r, col: band ? "#e02a3c" : Math.cos(a) > .3 ? "#fff1a8" : pick(["#ffd23f", "#ffb627", "#e0a100"]), ch: nextCh(), sz: .017 });
+  }
+  for (let i = 0; i < 120; i++) { const a = rnd(0, TAU), b = rnd(0, TAU); pts.push({ x: Math.cos(a) * Math.cos(b) * .03, y: .2 + Math.sin(b) * .03, z: Math.sin(a) * Math.cos(b) * .03, col: "#c99700", ch: nextCh(), sz: .016 }); }
+  for (let i = 0; i < 90; i++) { const a = rnd(0, TAU); pts.push({ x: Math.cos(a) * .03, y: -.22 + Math.sin(a) * .03, z: rnd(-.005, .005), col: "#ffd23f", ch: nextCh(), sz: .016 }); }
+  return pts;
+}
 function textModel(lines) {
-  const c = document.createElement('canvas'), lh = 64; c.width = 420; c.height = lh * lines.length + 10; const g = c.getContext('2d');
+  const c = document.createElement('canvas'), lh = 80; c.width = 420; c.height = lh * lines.length + 10; const g = c.getContext('2d');
   g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
-  lines.forEach((l, i) => { g.font = i === 0 ? "italic bold 50px Georgia, serif" : "bold 44px 'Hiragino Maru Gothic ProN','Yu Gothic',sans-serif"; g.fillText(l, 210, lh * i + lh / 2 + 5); });
+  lines.forEach((l, i) => { g.font = i === 0 ? "italic bold 50px Georgia, serif" : "bold 70px 'Hiragino Maru Gothic ProN','Yu Gothic',sans-serif"; g.fillText(l, 210, lh * i + lh / 2 + 5, 410); });
   const d = g.getImageData(0, 0, c.width, c.height).data, pts = [];
   for (let y = 0; y < c.height; y += 3) for (let x = 0; x < c.width; x += 3) if (d[(y * c.width + x) * 4 + 3] > 120) {
     const line = y / lh | 0;
-    pts.push({ x: (x - 210) / 420 * 1.05, y: (y - c.height / 2) / 420 * 1.05, z: rnd(-.015, .015), col: line === 0 ? pick(["#ffe066", "#ffc84a"]) : pick(["#ffd6e4", "#ff8fb1", "#ffffff"]), ch: pick(GLYPH), sz: .016 });
+    pts.push({ x: (x - 210) / 420 * 1.05, y: (y - c.height / 2) / 420 * 1.05, z: rnd(-.015, .015), col: line === 0 ? pick(["#ffe066", "#ffc84a"]) : pick(["#ffd6e4", "#ff8fb1", "#ffffff"]), ch: nextCh(), sz: .016 });
   }
   return pts;
 }
-const contents = { rose: roseModel(), text: textModel([CONFIG.title, ...CONFIG.message]) };
+const contents = { text: textModel([CONFIG.title, ...CONFIG.message]), rose: roseModel(), heart: heartModel(), snow: snowModel(), star: star3dModel(), bell: bellModel() };
+const hintOpened = { text: "🎆 " + CONFIG.title, rose: "🌹 for you", heart: "❤ love you", snow: "❄ let it snow", star: "⭐ make a wish", bell: "🔔 ring ring!" };
 
-// サンタのそり（キャンバスに描いてからピクセルを粒にする・左向き）
-const santa = (() => {
-  const c = document.createElement('canvas'); c.width = 250; c.height = 90; const g = c.getContext('2d');
+// サンタのそり（左向き）。足・頭・腕・たづなが動くコマを8枚つくって、それぞれ粒にする
+const SANTA_FR = 8, santaFrames = [];
+for (let fr = 0; fr < SANTA_FR; fr++) {
+  const ph = fr / SANTA_FR * TAU, sw = o => Math.sin(ph + o);
+  const c = document.createElement('canvas'); c.width = 270; c.height = 112; const g = c.getContext('2d'); g.translate(10, 14);
   const ell = (x, y, rx, ry, col, rot = 0) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill(); };
-  g.strokeStyle = "#ffd23f"; g.lineWidth = 2; g.beginPath(); g.moveTo(28, 34); g.quadraticCurveTo(110, 62, 158, 46); g.stroke();
-  for (const [x, y, lead] of [[8, 22, 1], [66, 26, 0]]) {   // トナカイ
-    g.strokeStyle = "#7a4a22"; g.lineWidth = 4; g.beginPath();
-    g.moveTo(x + 14, y + 24); g.lineTo(x + 8, y + 38); g.moveTo(x + 20, y + 24); g.lineTo(x + 24, y + 38);
-    g.moveTo(x + 36, y + 24); g.lineTo(x + 30, y + 37); g.moveTo(x + 42, y + 22); g.lineTo(x + 50, y + 34); g.stroke();
-    ell(x + 28, y + 17, 20, 9, "#9b6331"); ell(x + 10, y + 8, 5, 10, "#9b6331", -.5); ell(x + 4, y + 1, 8, 6, "#a8703a");
-    ell(x + 46, y + 14, 4, 3, "#f3e6d0"); g.strokeStyle = "#e9cf9f"; g.lineWidth = 2; g.beginPath();
-    g.moveTo(x + 6, y - 4); g.lineTo(x + 10, y - 14); g.lineTo(x + 6, y - 18); g.moveTo(x + 10, y - 14); g.lineTo(x + 15, y - 17); g.stroke();
-    ell(x - 4, y + 2, 3, 3, lead ? "#ff2a2a" : "#3a2410"); ell(x + 2, y - 1, 1.4, 1.4, "#111");
+  const sb = sw(1.2) * 1.5;   // そりのゆれ
+  g.strokeStyle = "#ffd23f"; g.lineWidth = 2; g.beginPath(); g.moveTo(28, 34 + sw(0) * 2); g.quadraticCurveTo(110, 60 + sw(.8) * 5, 158, 46 + sb); g.stroke();
+  for (const [x, y0, lead, off] of [[8, 22, 1, 0], [66, 26, 0, 1.7]]) {   // トナカイ（走るように足をかく）
+    const y = y0 + sw(off) * 2.4, hb = sw(off + .9) * 1.6;
+    g.strokeStyle = "#6b4220"; g.lineWidth = 4; g.lineCap = "round"; g.beginPath();
+    for (const [hx, hy, o, fwd] of [[x + 14, y + 23, 0, 1], [x + 20, y + 23, .5, 1], [x + 36, y + 23, Math.PI, -1], [x + 42, y + 21, Math.PI + .5, -1]]) {
+      const a = fwd * (.55 + .5 * sw(off + o)), kx = hx - Math.sin(a) * 8, ky = hy + Math.cos(a) * 8, b = a + fwd * (.5 + .4 * sw(off + o + 1));
+      g.moveTo(hx, hy); g.lineTo(kx, ky); g.lineTo(kx - Math.sin(b) * 8, ky + Math.cos(b) * 8);
+    }
+    g.stroke();
+    ell(x + 28, y + 17, 20, 9, "#9b6331"); ell(x + 10, y + 8 + hb * .5, 5, 10, "#9b6331", -.5); ell(x + 4, y + 1 + hb, 8, 6, "#a8703a");
+    ell(x + 46, y + 13 + sw(off + 2) * 1.5, 4, 3, "#f3e6d0"); g.strokeStyle = "#e9cf9f"; g.lineWidth = 2; g.beginPath();
+    g.moveTo(x + 6, y - 4 + hb); g.lineTo(x + 10, y - 14 + hb); g.lineTo(x + 6, y - 18 + hb); g.moveTo(x + 10, y - 14 + hb); g.lineTo(x + 15, y - 17 + hb); g.stroke();
+    ell(x - 4, y + 2 + hb, lead ? 3.4 + sw(0) * .6 : 3, lead ? 3.4 + sw(0) * .6 : 3, lead ? "#ff2a2a" : "#3a2410"); ell(x + 2, y - 1 + hb, 1.4, 1.4, "#111");
   }
+  g.translate(0, sb);
   g.fillStyle = "#d62839"; g.beginPath(); g.moveTo(150, 44); g.lineTo(212, 40); g.quadraticCurveTo(236, 36, 240, 8); g.lineTo(246, 8); g.lineTo(244, 66);
   g.lineTo(164, 68); g.quadraticCurveTo(146, 62, 150, 44); g.fill();
   g.fillStyle = "#ffd23f"; g.fillRect(152, 60, 92, 3);
   g.strokeStyle = "#ffd23f"; g.lineWidth = 3; g.beginPath(); g.moveTo(244, 78); g.lineTo(150, 78); g.quadraticCurveTo(134, 78, 138, 66); g.stroke();
   g.lineWidth = 2; for (const x of [170, 225]) { g.beginPath(); g.moveTo(x, 68); g.lineTo(x, 78); g.stroke(); }
-  ell(226, 24, 14, 17, "#8a5a2b"); g.fillStyle = "#ffd23f"; g.fillRect(220, 8, 12, 3);
-  ell(196, 34, 16, 14, "#e02a3c"); g.fillStyle = "#222"; g.fillRect(181, 36, 30, 4); g.fillStyle = "#ffd23f"; g.fillRect(193, 36, 5, 4);
-  ell(186, 16, 8, 8, "#ffd2b0"); ell(182, 22, 9, 7, "#ffffff"); ell(181, 14, 3, 1.2, "#ffffff");
-  g.fillStyle = "#e02a3c"; g.beginPath(); g.moveTo(178, 10); g.lineTo(196, 10); g.lineTo(206, 2); g.fill(); ell(207, 2, 3, 3, "#fff"); g.fillStyle = "#fff"; g.fillRect(177, 8, 20, 4);
-  ell(183, 15, 1.3, 1.3, "#222"); ell(176, 30, 4, 4, "#fff");
-  const d = g.getImageData(0, 0, 250, 90).data, pts = [];
-  for (let y = 0; y < 90; y += 2) for (let x = 0; x < 250; x += 2) { const i = (y * 250 + x) * 4; if (d[i + 3] > 140) pts.push({ x: x - 125, y: y - 45, col: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})` }); }
-  return pts;
-})();
+  ell(226, 24 + sw(2) * 1.2, 14, 17, "#8a5a2b"); g.fillStyle = "#ffd23f"; g.fillRect(220, 8 + sw(2) * 1.2, 12, 3);   // 袋
+  const bob = sw(.4) * 1.2;
+  ell(196, 34 + bob, 16, 14, "#e02a3c"); g.fillStyle = "#222"; g.fillRect(181, 36 + bob, 30, 4); g.fillStyle = "#ffd23f"; g.fillRect(193, 36 + bob, 5, 4);
+  const wa = -1.9 + .55 * sw(0), hx = 200 + Math.cos(wa) * 17, hy = 26 + bob + Math.sin(wa) * 17;   // 手をふる
+  g.strokeStyle = "#e02a3c"; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); g.moveTo(200, 28 + bob); g.lineTo(hx, hy); g.stroke(); ell(hx, hy, 4, 4, "#fff");
+  ell(186, 16 + bob, 8, 8, "#ffd2b0"); ell(182, 22 + bob, 9, 7, "#ffffff"); ell(181, 14 + bob, 3, 1.2, "#ffffff");
+  g.fillStyle = "#e02a3c"; g.beginPath(); g.moveTo(178, 10 + bob); g.lineTo(196, 10 + bob); g.lineTo(206, 2 + bob + sw(1) * 2); g.fill();
+  ell(207, 2 + bob + sw(1) * 2, 3, 3, "#fff"); g.fillStyle = "#fff"; g.fillRect(177, 8 + bob, 20, 4);
+  ell(183, 15 + bob, 1.3, 1.3, "#222"); ell(176, 30 + bob, 4, 4, "#fff");
+  const d = g.getImageData(0, 0, 270, 112).data, groups = {};
+  for (let y = 0; y < 112; y += 2) for (let x = 0; x < 270; x += 2) {
+    const i = (y * 270 + x) * 4; if (d[i + 3] < 140) continue;
+    const q = v => Math.min(255, Math.round(v / 24) * 24), col = `rgb(${q(d[i])},${q(d[i + 1])},${q(d[i + 2])})`;
+    (groups[col] = groups[col] || []).push(x - 135, y - 56);
+  }
+  santaFrames.push(Object.entries(groups));
+}
 
 // ================= 状態 =================
 let T0 = 0, started = false, G0 = 99, santaRuns = [], seed = null, mode = 'intro';
-let hover = -1, focus = null, rotX = 0, rotY = 0, vX = 0, vY = 0, drag = null;
+let hover = -1, focus = null, rotX = 0, rotY = 0, vX = 0, vY = 0, drag = null, kbSel = false;
 const bursts = [], snow = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(.015, .04), r: rnd(.6, 1.8), w: rnd(0, 6) }));
 const stars = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random() * .7, r: rnd(.4, 1.5), p: rnd(0, 6) }));
-loadPooh();
 
 function setHint(t) { const h = $('#hint'); h.textContent = t; h.classList.toggle('show', !!t); }
 
 $('#start').onclick = () => {
+  if (started) return;
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
   $('#intro').classList.add('off'); started = true; T0 = performance.now() / 1000; mode = 'scene';
   santaRuns.push(0);
   jingle();
 };
 
-function flySanta(t0, T) {   // 右から左へ横切る
+function flySanta(t0, T) {   // 右から左へ、ゆるい山なりに横切る
   const p = (T - t0) / 7.5; if (p < 0 || p > 1) return null;
-  const sc = Math.min(W / 420, 1.5), x = W + 140 * sc - (W + 280 * sc) * p, y = H * .22 + Math.sin(T * 2.2) * 8 * sc;
-  return { x, y, sc };
+  const sc = Math.min(W / 420, 1.5), x = W + 150 * sc - (W + 300 * sc) * p, y = H * .24 - Math.sin(p * Math.PI) * H * .07 + Math.sin(T * 2.2) * 6 * sc;
+  return { x, y, sc, tilt: -.09 * Math.cos(p * Math.PI) + .03 * Math.sin(T * 3), fr: Math.floor(T * 11) % SANTA_FR };
 }
 
 // ================= 描画ループ =================
@@ -333,8 +430,10 @@ function frame(now) {
     if (T > 30 && T - santaRuns[santaRuns.length - 1] > 24) santaRuns.push(T);   // ときどき飛んでくる
     for (const r of santaRuns) {
       const s = flySanta(r, T); if (!s) continue;
-      for (const p of santa) { ctx.fillStyle = p.col; ctx.fillRect(s.x + p.x * s.sc, s.y + p.y * s.sc, 1.7 * s.sc, 1.7 * s.sc); }
-      if (Math.random() < .7) bursts.push({ x: s.x + 115 * s.sc, y: s.y + 25 * s.sc, vx: rnd(.5, 2), vy: rnd(-.5, .8), l: 1, col: pick(["#ffe066", "#fff", "#ffc84a"]), g: .02 });
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.tilt); ctx.scale(s.sc, s.sc);
+      for (const [col, xy] of santaFrames[s.fr]) { ctx.fillStyle = col; for (let i = 0; i < xy.length; i += 2) ctx.fillRect(xy[i], xy[i + 1], 1.7, 1.7); }
+      ctx.restore();
+      if (Math.random() < .8) bursts.push({ x: s.x + 115 * s.sc, y: s.y + 25 * s.sc, vx: rnd(.5, 2), vy: rnd(-.5, .8), l: 1, col: pick(["#ffe066", "#fff", "#ffc84a"]), g: .02 });
       if (Math.random() < dt * 8) tone(rnd(2200, 3200), 0, .05, "sine", .015);   // 鈴
       if (r === 0 && !seed && s.x < CX + 60 * s.sc) { seed = { x: s.x + 60 * s.sc, y: s.y + 20 * s.sc, t: T }; sweep(1800, 600, 1); }
     }
@@ -352,7 +451,7 @@ function frame(now) {
   const TT = T - G0;   // ツリーの経過秒
 
   // ---- ツリー・プレゼント（奥から順に描く） ----
-  const f = focus ? easeOut(focus.f) : 0, dim = mode === 'game' || mode === 'menu' ? .28 : 1 - .78 * f, list = [];
+  const f = focus ? easeOut(focus.f) : 0, dim = 1 - .78 * f, list = [];
   if (TT > -1) {
     const yaw = t * .22, cy = Math.cos(yaw), sy = Math.sin(yaw);
     for (const p of tree) {
@@ -367,8 +466,8 @@ function frame(now) {
       const e = bounce((TT - g.tb) / .9), oy = -(1 - e) * 1.4; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (const p of g.pts) {
         if (p.lid && g.opened) continue;
-        const [sx, sy2, k] = proj(g.x + p.x, p.y + oy, g.z + p.z);
-        list.push({ sx, sy: sy2, z: g.z + p.z, s: p.sz * S * k, spr: sprite(p.col, p.ch), a: dim });
+        const [wx, wy, wz] = gpos(g, p.x, p.y, p.z), [sx, sy2, k] = proj(wx, wy + oy, wz);
+        list.push({ sx, sy: sy2, z: wz, s: p.sz * S * k, spr: sprite(p.col, p.ch), a: dim });
         if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy2 < y0) y0 = sy2; if (sy2 > y1) y1 = sy2;
       }
       if (TT - g.tb > .9) g.bb = [x0, y0, x1, y1];
@@ -380,9 +479,7 @@ function frame(now) {
   for (const o of list) { ctx.globalAlpha = o.a; ctx.drawImage(o.spr, o.sx - o.s / 2, o.sy - o.s / 2, o.s, o.s); }
   ctx.globalCompositeOperation = "lighter";   // キラッと光る粒
   for (let i = 0; i < 18 && list.length; i++) { const o = list[Math.random() * list.length | 0]; if (o.z < 0) continue; const s = o.s * 2.2; ctx.globalAlpha = .7 * o.a; ctx.drawImage(glow("#ffffff"), o.sx - s / 2, o.sy - s / 2, s, s); }
-  ctx.globalCompositeOperation = "source-over";
   // ライト（加算で光らせる）
-  ctx.globalCompositeOperation = "lighter";
   if (TT > 0) { const yaw = t * .22, cy = Math.cos(yaw), sy = Math.sin(yaw);
     for (const L of lights) { const a = easeOut((TT - L.tb) / .5); if (a <= 0) continue;
       const x = L.x * cy - L.z * sy, z = L.x * sy + L.z * cy; if (z < -.15) continue;
@@ -394,12 +491,10 @@ function frame(now) {
 
   // ---- 選択中のプレゼント：辺が光る＋マーク ----
   if (mode === 'scene' && hover >= 0 && gifts[hover].bb) drawSelect(gifts[hover], t);
-  if (started && G0 < 99 && TT > 10.5) $('#title').style.setProperty('opacity', mode === 'game' || mode === 'menu' ? 0 : 1 - .85 * f, 'important');
-  $('#gameBtn').style.display = mode === 'scene' && G0 < 99 && TT > 10.5 ? 'block' : 'none';
+  if (started && G0 < 99 && TT > 10.5) $('#title').style.setProperty('opacity', 1 - .85 * f, 'important');
 
   // ---- 目の前に出てきたプレゼント ----
   if (focus) drawFocus(t, dt);
-  if (game) drawGame(t, dt);
 
   // ---- 火花・雪 ----
   ctx.globalCompositeOperation = "lighter";
@@ -419,7 +514,7 @@ requestAnimationFrame(frame);
 
 function drawSelect(g, t) {
   const pulse = .6 + .4 * Math.sin(t * 6), cs = [];
-  for (const x of [-1, 1]) for (const y of [0, 1]) for (const z of [-1, 1]) cs.push(proj(g.x + x * BW * .55, -y * (BH + .01), g.z + z * BW * .55));
+  for (const x of [-1, 1]) for (const y of [0, 1]) for (const z of [-1, 1]) cs.push(proj(...gpos(g, x * g.w * .55, -y * (g.h + .01), z * g.d * .55)));
   ctx.save(); ctx.strokeStyle = "#7ff3ff"; ctx.shadowColor = "#7ff3ff"; ctx.shadowBlur = 14; ctx.lineWidth = 1.8; ctx.globalAlpha = .5 + .5 * pulse;
   ctx.beginPath();
   for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) { ctx.moveTo(cs[a][0], cs[a][1]); ctx.lineTo(cs[b][0], cs[b][1]); }
@@ -433,51 +528,69 @@ function drawSelect(g, t) {
   ctx.restore();
 }
 
-// フォーカス：箱を目の前に。ドラッグで回転、タップで開ける
-const FC = [0, -.5, .95];
+// フォーカス：箱を目の前に（ここだけ面で描いた立体の箱）。ドラッグで回転、タップで開ける
+const FC = [0, -.5, .95], LDIR = norm([-.45, -.75, .55]), INSIDE = [240, 232, 214];
+const shade = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
 function drawFocus(t, dt) {
   const F = focus; F.f += ((F.back ? 0 : 1) - F.f) * Math.min(1, dt * 5);
   if (F.back && F.f < .02) { focus = null; mode = 'scene'; return; }
   if (!drag) { rotY += vY; rotX += vX; vY *= .94; vX *= .94; if (Math.abs(vY) < .002 && !F.opened) rotY += dt * .4; }
   rotX = Math.max(-1.1, Math.min(1.1, rotX));
-  const g = F.g, f = easeOut(F.f), cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
-  const rot = (x, y, z) => { const x1 = x * cy + z * sy, z1 = -x * sy + z * cy; return [x1, y * cx - z1 * sx, y * sx + z1 * cx]; };
-  const base = [g.x, -BH / 2, g.z], ctr = [base[0] + (FC[0] - base[0]) * f, base[1] + (FC[1] - base[1]) * f, base[2] + (FC[2] - base[2]) * f];
+  const g = F.g, f = easeOut(F.f), sf = clamp01((F.f - .15) / .5);
   const tt = F.opened ? t - F.openT : -1;
-  if (tt >= 0 && tt < 1.8 && !drag) { rotY += (0 - rotY) * Math.min(1, dt * 3); rotX += (.15 - rotX) * Math.min(1, dt * 3); vX = vY = 0; }   // 開けるときは正面を向く
+  if (tt >= 0 && tt < 1.8 && !drag) { rotY += (0 - rotY) * Math.min(1, dt * 3); rotX += (-.3 - rotX) * Math.min(1, dt * 3); vX = vY = 0; }   // 開けるときは正面を向く
+  const rx = rotX * f, cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rx), sx = Math.sin(rx);
+  const rot = (x, y, z) => { const x1 = x * cy + z * sy, z1 = -x * sy + z * cy; return [x1, y * cx - z1 * sx, y * sx + z1 * cx]; };
+  const base = gpos(g, 0, -g.h / 2, 0), ctr = base.map((v, i) => v + (FC[i] - v) * f);
   const shake = tt >= 0 && tt < .45 ? Math.sin(tt * 60) * .012 * (1 - tt / .45) : 0;
   const lid = easeOut((tt - .45) / .9), unfold = easeOut((tt - .7) / .8), em = easeOut((tt - 1.6) / .8);
-  const bs = 1 + 1.25 * f - .45 * em, boxDown = .3 * em, list = [];
-  for (const p of g.pts) {
-    let x = p.x, y = p.y, z = p.z, a = 1;
-    if (p.lid && lid > 0) {   // ふたがくるくる飛んでいく
-      a = 1 - lid; if (a <= 0) continue;
-      const ang = lid * 5, yy = y + BH, c = Math.cos(ang), s2 = Math.sin(ang);
-      [y, z] = [yy * c - z * s2 - BH - lid * .55, yy * s2 + z * c]; x += lid * .2;
-    } else if (unfold > 0 && p.face < 4) {   // 4つの側面が外側にパタンと開く
-      const dd = -y, an = unfold * 1.75, out = BW / 2 + dd * Math.sin(an);
+  const bsF = 2.25 * .17 / Math.max(g.w, g.d), bs = (1 + (bsF - 1) * f) * (1 - .25 * em), boxDown = .3 * em, roll = g.roll * (1 - f), cr = Math.cos(roll), sr = Math.sin(roll);
+  const move = (x, y, z, isLid, face) => {   // 開ける動き → 回転 → 目の前の位置
+    let a = 1;
+    if (isLid && lid > 0) {   // ふたがくるくる飛んでいく
+      a = 1 - lid; const ang = lid * 5, yy = y + g.h, c = Math.cos(ang), s2 = Math.sin(ang);
+      [y, z] = [yy * c - z * s2 - g.h - lid * .55, yy * s2 + z * c]; x += lid * .2;
+    } else if (unfold > 0 && face < 4) {   // 4つの側面が外側にパタンと開く
+      const dd = -y, an = unfold * 1.75, out = (face < 2 ? g.d : g.w) / 2 + dd * Math.sin(an);
       y = -dd * Math.cos(an);
-      if (p.face === 0) z = out; else if (p.face === 1) z = -out; else if (p.face === 2) x = out; else x = -out;
+      if (face === 0) z = out; else if (face === 1) z = -out; else if (face === 2) x = out; else x = -out;
     }
-    [x, y, z] = rot((x + shake) * bs, (y + BH / 2) * bs, z * bs);
-    const [px, py, k] = proj(ctr[0] + x, ctr[1] + y + boxDown, ctr[2] + z);
-    list.push({ sx: px, sy: py, z, s: p.sz * bs * S * k, spr: sprite(p.col, p.ch), a: a * (1 - .45 * em) });
+    [x, y] = [x * cr - y * sr, x * sr + y * cr];
+    [x, y, z] = rot((x + shake) * bs, (y + g.h / 2) * bs, z * bs);
+    return [ctr[0] + x, ctr[1] + y + boxDown, ctr[2] + z, a];
+  };
+  const list = [];
+  if (sf < 1) for (const p of g.pts) {   // 粒の箱（立体の箱に切りかわる途中だけ）
+    if (p.lid && g.opened && lid >= 1) continue;
+    const [x, y, z, a] = move(p.x, p.y, p.z, p.lid, p.face); if (a <= 0) continue;
+    const [px, py, k] = proj(x, y, z);
+    list.push({ sx: px, sy: py, z, s: p.sz * bs * S * k, spr: sprite(p.col, p.ch), a: a * (1 - sf) });
   }
-  const content = g.kind === 'pooh' ? poohPts : contents[g.kind];
-  if (tt > 1.1 && content) {
-    const cs = g.kind === 'pooh' ? .72 : g.kind === 'rose' ? .95 : 1.05;
+  if (sf > 0) for (const q of g.solid) {   // 面の箱：明るさは光の向きで、内側は白いボール紙
+    const vs = q.v.map(v => move(v[0], v[1], v[2], q.lid, q.face)), a = vs[0][3]; if (a <= 0) continue;
+    const n = norm(cross(sub(vs[1], vs[0]), sub(vs[2], vs[0]))), zc = (vs[0][2] + vs[1][2] + vs[2][2] + vs[3][2]) / 4;
+    const front = dot(n, [-vs[0][0], -vs[0][1], CAM - vs[0][2]]) > 0, l = dot(n, LDIR);
+    const fill = q.ts ? shade(q.c, .45 + .7 * Math.abs(l)) : front ? shade(q.c, .4 + .75 * Math.max(0, l)) : shade(INSIDE, .5 + .45 * Math.max(0, -l));
+    list.push({ poly: vs.map(v => proj(v[0], v[1], v[2])), fill, z: zc, a: a * sf });
+    if (front && !q.ts) q.rib.forEach((r, i) => list.push({ poly: r.map(v => proj(...move(v[0], v[1], v[2], q.lid, q.face))), fill: shade(rgbOf(g.rib), .45 + .7 * Math.max(0, l)), z: zc + 1e-5 * (i + 1), a: a * sf }));
+  }
+  const content = contents[g.kind];
+  if (tt > 1.1) {
+    const cs = g.kind === 'rose' ? .95 : g.kind === 'text' ? 1.05 : 1;
     for (const p of content) {
       if (p.dl === undefined) { p.dl = Math.random() * .8; const a = rnd(0, TAU), r = rnd(.3, .9); p.ox = Math.cos(a) * r; p.oy = rnd(-.2, .6); p.oz = Math.sin(a) * r; }
       const e = easeOut((tt - 1.1 - p.dl) / .9); if (e <= 0) continue;   // ちらばったコードが集まって形になる
       const [x, y, z] = rot((p.x + p.ox * (1 - e)) * cs, (p.y + p.oy * (1 - e)) * cs, (p.z + p.oz * (1 - e)) * cs);
       const [px, py, k] = proj(ctr[0] + x, ctr[1] + y - .12 * em, ctr[2] + z);
-      list.push({ sx: px, sy: py, z, s: p.sz * cs * S * k, spr: sprite(p.col, p.ch), a: e });
+      list.push({ sx: px, sy: py, z: ctr[2] + z, s: p.sz * cs * S * k, spr: sprite(p.col, p.ch), a: e });
     }
   }
   list.sort((a, b) => a.z - b.z);
+  ctx.lineJoin = "round"; ctx.lineWidth = .8; ctx.strokeStyle = "rgba(0,0,0,.25)";
   for (const o of list) {
     ctx.globalAlpha = o.a;
-    ctx.drawImage(o.spr, o.sx - o.s / 2, o.sy - o.s / 2, o.s, o.s);
+    if (o.poly) { ctx.fillStyle = o.fill; ctx.beginPath(); o.poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else ctx.drawImage(o.spr, o.sx - o.s / 2, o.sy - o.s / 2, o.s, o.s);
   }
   ctx.globalAlpha = 1;
   if (F.opened && g.kind === 'text' && Math.random() < dt * 1.2) firework(rnd(W * .15, W * .85), rnd(H * .12, H * .4));
@@ -488,113 +601,34 @@ function firework(x, y) {
   tone(rnd(300, 500), 0, .3, "sawtooth", .03);
 }
 
-// ================= ミニゲーム：プレゼントキャッチ（1人 / 2人対戦） =================
-let game = null; const keys = {}, GAME_SEC = 30;
-const ITEM = { gift: 1, star: 3, coal: -2 };
-function showMenu(result = "") { mode = 'menu'; $('#result').textContent = result; $('#menu').style.display = 'flex'; setHint(''); }
-function startGame(n) {
-  $('#menu').style.display = 'none'; mode = 'game';
-  const P1 = { lo: 0, hi: n === 1 ? 1 : .5, score: 0, col: "#7ff3ff", L: n === 1 ? ["a", "A", "ArrowLeft"] : ["a", "A"], R: n === 1 ? ["d", "D", "ArrowRight"] : ["d", "D"], name: n === 1 ? "YOU" : "P1" };
-  const P2 = { lo: .5, hi: 1, score: 0, col: "#ff8fb1", L: ["ArrowLeft"], R: ["ArrowRight"], name: "P2" };
-  game = { n, t0: performance.now() / 1000 + 3, items: [], pops: [], spawnT: 0, over: false, pl: n === 1 ? [P1] : [P1, P2] };
-  for (const p of game.pl) { p.x = (p.lo + p.hi) / 2; p.tx = null; }
-  [0, 1, 2].forEach(i => setTimeout(() => tone(660, 0, .15, "square", .05), i * 1000)); setTimeout(() => tone(1320, 0, .35, "square", .06), 3000);
-}
-function endGame() {
-  const G = game; G.over = true; chime();
-  let msg;
-  if (G.n === 1) { const best = Math.max(+localStorage.getItem('xmasBest') || 0, G.pl[0].score); localStorage.setItem('xmasBest', best); msg = `SCORE ${G.pl[0].score}　(BEST ${best})`; }
-  else msg = G.pl[0].score === G.pl[1].score ? "DRAW!" : (G.pl[0].score > G.pl[1].score ? "P1" : "P2") + " WIN! 🏆";
-  for (let i = 0; i < 4; i++) setTimeout(() => firework(rnd(W * .2, W * .8), rnd(H * .15, H * .4)), i * 250);
-  setTimeout(() => showMenu(msg), 1200);
-}
-function drawItem(it, x, y, t) {
-  const s = Math.max(11, Math.min(W, H) * .026);
-  if (it.type === 'star') { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(glow("#ffe066"), x - s * 2.5, y - s * 2.5, s * 5, s * 5); ctx.globalCompositeOperation = "source-over";
-    ctx.drawImage(sprite("#ffe066", "*"), x - s * 1.2, y - s * 1.2, s * 2.4, s * 2.4); return; }
-  for (let r = -1; r <= 1; r++) for (let c = -1; c <= 1; c++) {
-    const col = it.type === 'coal' ? (r + c + 2) % 2 ? "#555c66" : "#3a3f47" : (r === 0 || c === 0) ? "#ffd66b" : it.col;
-    ctx.drawImage(sprite(col, it.type === 'coal' ? "@" : r === 0 || c === 0 ? "=" : "#"), x + c * s - s / 2, y + r * s - s / 2, s, s);
-  }
-  if (it.type === 'gift') ctx.drawImage(sprite("#ffd66b", "@"), x - s / 2, y - s * 1.9, s, s);
-}
-function drawGame(t, dt) {
-  const G = game, el = t - G.t0, by = H * .86, bw = Math.min(W * (G.n === 1 ? .2 : .14), 120);
-  if (!G.over && el > GAME_SEC) endGame();
-  if (el >= 0 && !G.over) {
-    G.spawnT -= dt;
-    if (G.spawnT <= 0) {   // 2人対戦では左右に同じものを落として公平に
-      G.spawnT = Math.max(.3, .75 - el * .014); const u = Math.random(), r = Math.random(), type = r < .12 ? 'star' : r < .32 ? 'coal' : 'gift';
-      const col = pick(["#e02a3c", "#2fae4a", "#3f7bff", "#e84393"]), vy = H * (.28 + el * .012) * rnd(.9, 1.15);
-      for (const p of G.pl) G.items.push({ x: p.lo + (p.hi - p.lo) * (.1 + .8 * u), y: -30, vy, type, col, p });
-    }
-    for (const p of G.pl) {
-      const dir = (p.R.some(k => keys[k]) ? 1 : 0) - (p.L.some(k => keys[k]) ? 1 : 0);
-      if (dir) { p.x += dir * dt * .85 * (p.hi - p.lo); p.tx = null; }
-      if (p.tx != null) p.x += (p.tx - p.x) * Math.min(1, dt * 16);
-      const m = bw / 2 / W; p.x = Math.max(p.lo + m, Math.min(p.hi - m, p.x));
-    }
-  }
-  if (G.n === 2) { ctx.save(); ctx.strokeStyle = "#7ff3ff33"; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.restore(); }
-  for (let i = G.items.length - 1; i >= 0; i--) {
-    const it = G.items[i], sx = it.x * W; if (!G.over) it.y += it.vy * dt;
-    if (it.y > by - 18 && it.y < by + 12 && Math.abs(sx - it.p.x * W) < bw / 2 + 8) {   // キャッチ！
-      const v = ITEM[it.type]; it.p.score = Math.max(0, it.p.score + v); G.items.splice(i, 1);
-      G.pops.push({ x: sx, y: by - 30, txt: (v > 0 ? "+" : "") + v, col: v > 0 ? it.p.col : "#ff5a5a", l: 1 });
-      for (let k = 0; k < 18; k++) bursts.push({ x: sx, y: by - 10, vx: rnd(-3, 3), vy: rnd(-4, -1), l: 1, col: v > 0 ? pick([it.col || "#ffe066", "#fff"]) : "#666", g: .15 });
-      v > 0 ? tone(v > 1 ? 1568 : 1046, 0, .15, "triangle", .08) : tone(140, 0, .25, "sawtooth", .07);
-      continue;
-    }
-    if (it.y > H + 40) { G.items.splice(i, 1); continue; }
-    drawItem(it, sx, it.y, t);
-  }
-  ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  for (const p of G.pl) {   // ソリ型のかご
-    const x = p.x * W; ctx.shadowColor = p.col; ctx.shadowBlur = 12; ctx.fillStyle = p.col; ctx.font = `bold ${Math.round(bw / 6)}px monospace`;
-    ctx.fillText("╰" + "─".repeat(6) + "╯", x, by); ctx.font = "bold 12px monospace"; ctx.fillText(p.name, x, by + 22);
-  }
-  for (let i = G.pops.length - 1; i >= 0; i--) { const q = G.pops[i]; q.y -= dt * 40; q.l -= dt * 1.2; if (q.l <= 0) { G.pops.splice(i, 1); continue; }
-    ctx.globalAlpha = q.l; ctx.fillStyle = q.col; ctx.shadowColor = q.col; ctx.font = "bold 18px monospace"; ctx.fillText(q.txt, q.x, q.y); }
-  ctx.globalAlpha = 1; ctx.shadowBlur = 14;
-  G.pl.forEach(p => { ctx.fillStyle = ctx.shadowColor = p.col; ctx.font = "bold 28px monospace"; ctx.fillText(`${p.name} ${p.score}`, (p.lo + p.hi) / 2 * W, H * .1); });
-  ctx.fillStyle = ctx.shadowColor = "#ffe066"; ctx.font = "bold 16px monospace";
-  if (el < 0) { ctx.font = "bold 72px monospace"; ctx.fillText(Math.ceil(-el), W / 2, H * .45); }
-  else ctx.fillText(`⏱ ${Math.max(0, Math.ceil(GAME_SEC - el))}`, W / 2, H * .17);
-  ctx.restore();
-}
-function gamePointer(e) {
-  if (!game || game.over) return; const u = e.clientX / W, p = game.n === 1 ? game.pl[0] : game.pl[u < .5 ? 0 : 1]; p.tx = u;
-}
-$('#gameBtn').onclick = () => { tone(880, 0, .1, "square", .04); showMenu(); };
-document.querySelectorAll('#menu [data-n]').forEach(b => b.onclick = () => startGame(+b.dataset.n));
-$('#menuBack').onclick = () => { $('#menu').style.display = 'none'; game = null; mode = 'scene'; setHint(canHover ? "▶ プレゼントをえらんでね" : "▶ プレゼントをタップしてね"); };
-addEventListener('keyup', e => { keys[e.key] = false; });
-
 // ================= 操作 =================
-function hit(x, y) { return gifts.findIndex(g => g.bb && x > g.bb[0] - 10 && x < g.bb[2] + 10 && y > g.bb[1] - 16 && y < g.bb[3] + 10); }
-const hintOpened = g => g.kind === 'pooh' ? "🍯 " + CONFIG.poohSays : g.kind === 'rose' ? "🌹 for you" : "🎆 " + CONFIG.title;
+function hit(x, y) {   // 重なっているときは小さいほう（上に積んだ箱）をえらぶ
+  let best = -1, area = 1e18;
+  gifts.forEach((g, i) => { const b = g.bb; if (!b || x < b[0] - 8 || x > b[2] + 8 || y < b[1] - 12 || y > b[3] + 8) return;
+    const A = (b[2] - b[0]) * (b[3] - b[1]); if (A < area) { area = A; best = i; } });
+  return best;
+}
 function openFocus(i) {
   if (!gifts[i].bb) return;
   const g = gifts[i];
   focus = { g, f: 0, opened: g.opened, openT: g.opened ? performance.now() / 1000 - 4 : -9, back: false };
-  rotX = .25; rotY = 0; vX = vY = 0; mode = 'focus'; hover = -1; cv.style.cursor = 'grab';
+  rotX = -.3; rotY = g.yaw; vX = vY = 0; mode = 'focus'; hover = -1; cv.style.cursor = 'grab';
   $('#back').style.display = 'block'; sweep(400, 900, .4);
-  setHint(g.opened ? hintOpened(g) + "　·　ドラッグで回転" : "ドラッグ / スワイプで回転 ・ タップであける");
+  setHint(g.opened ? hintOpened[g.kind] + "　·　ドラッグで回転" : "ドラッグ / スワイプで回転 ・ タップであける");
 }
 function openBox() {
   const F = focus; if (!F || F.opened || F.f < .9) return;
   F.opened = true; F.g.opened = true; F.openT = performance.now() / 1000; rotY = Math.atan2(Math.sin(rotY), Math.cos(rotY)); chime(); sweep(500, 1600, .4);
   for (let i = 0; i < 90; i++) { const a = rnd(0, TAU), v = rnd(1, 6); bursts.push({ x: CX, y: H * .45, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, l: 1, col: pick(["#ffe066", "#fff", F.g.col, F.g.rib]), g: .08 }); }
-  setTimeout(() => setHint(hintOpened(F.g) + "　·　ドラッグで回転"), 900);
+  setTimeout(() => setHint(hintOpened[F.g.kind] + "　·　ドラッグで回転"), 900);
 }
 function goBack() {
   if (!focus || focus.back) return; focus.back = true; $('#back').style.display = 'none'; cv.style.cursor = 'default'; sweep(900, 400, .3);
   setHint(canHover ? "▶ ほかのプレゼントもえらんでね" : "▶ ほかのプレゼントもタップしてね");
 }
 $('#back').onclick = goBack;
-cv.addEventListener('pointerdown', e => { if (mode === 'game') return gamePointer(e); drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); if (mode === 'focus') cv.style.cursor = 'grabbing'; });
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); if (mode === 'focus') cv.style.cursor = 'grabbing'; });
 cv.addEventListener('pointermove', e => {
-  if (mode === 'game') { if (e.buttons || e.pointerType === 'mouse') gamePointer(e); return; }
   if (mode === 'scene' && e.pointerType === 'mouse') { const h = hit(e.clientX, e.clientY); if (h !== hover && h >= 0) tone(1400, 0, .05, "sine", .03); if (h >= 0 || !kbSel) hover = h; cv.style.cursor = h >= 0 ? 'pointer' : 'default'; }
   if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
     if (mode === 'focus') { rotY += dx * .012; rotX += dy * .012; vY = dx * .012; vX = dy * .012; } }
@@ -604,12 +638,13 @@ cv.addEventListener('pointerup', e => {
   if (mode === 'scene') { const h = hit(e.clientX, e.clientY); if (h >= 0) { hover = h; openFocus(h); } }
   else if (mode === 'focus') openBox();
 });
-let kbSel = false;
 addEventListener('keydown', e => {
-  keys[e.key] = true; if (mode === 'game' && e.key.startsWith('Arrow')) e.preventDefault();
   if (mode === 'scene') {
     if (!gifts.some(g => g.bb)) return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { kbSel = true; hover = hover < 0 ? 1 : (hover + (e.key === 'ArrowRight' ? 1 : 2)) % 3; tone(1400, 0, .05, "sine", .03); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      kbSel = true; const k = order.indexOf(hover), n = order.length;
+      hover = order[k < 0 ? 0 : (k + (e.key === 'ArrowRight' ? 1 : n - 1)) % n]; tone(1400, 0, .05, "sine", .03);
+    }
     if ((e.key === 'Enter' || e.key === ' ') && hover >= 0) openFocus(hover);
   } else if (mode === 'focus') {
     if (e.key === 'Escape' || e.key === 'Backspace') goBack();
