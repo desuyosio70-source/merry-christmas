@@ -60,6 +60,8 @@ try {
     const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
     const str = (v, n) => typeof v === 'string' && v.trim() ? v.slice(0, n) : null;
     CONFIG.title = str(j.t, 24) || CONFIG.title;
+    // 箱の中身：左の箱から順に1文字ずつ（t=文字 r=バラ h=ハート s=雪 a=星 b=ベル）
+    if (typeof j.k === 'string' && /^[trhsab]{6}$/.test(j.k)) CONFIG.kinds = j.k;
     if (Array.isArray(j.m)) { const msg = j.m.map(v => str(v, 12)).filter(Boolean).slice(0, 3); if (msg.length) CONFIG.message = msg; }
   }
 } catch (e) { /* 壊れたURLはふつうの文字で表示 */ }
@@ -215,7 +217,9 @@ const gifts = [
   { x: .37, z: .33, w: .17, h: .21, d: .15, yaw: -.3, col: "#d9a520", rib: "#c8102e", kind: "snow" },
   { x: .58, z: .13, w: .12, h: .1, d: .12, yaw: .7, roll: .22, col: "#8e44ad", rib: "#e0e0e0", kind: "bell" },
 ];
+const KIND = { t: "text", r: "rose", h: "heart", s: "snow", a: "star", b: "bell" };
 gifts.forEach((g, i) => {
+  if (CONFIG.kinds) g.kind = KIND[CONFIG.kinds[i]];
   g.roll = g.roll || 0; g.y0 = g.on !== undefined ? -gifts[g.on].h : -g.w / 2 * Math.abs(Math.sin(g.roll));
   g.tb = 9.2 + i * .25 + (g.on !== undefined ? .8 : 0); g.opened = false; g.bb = null; g.pts = boxModel(g); g.solid = solidModel(g);
 });
