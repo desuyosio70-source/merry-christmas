@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Merry Christmas 🎄</title>
+<style>
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #05060d; font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Rounded Mplus 1c", sans-serif; color: #fff; user-select: none; }
+  canvas#sky { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .btn { font: inherit; font-weight: bold; border: 0; border-radius: 999px; padding: 14px 30px; font-size: 18px; cursor: pointer;
+         background: linear-gradient(#ff6b81, #e8364f); color: #fff; box-shadow: 0 5px 0 #a51d33, 0 8px 20px #0004; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #a51d33; }
+  .bob { animation: bob 2s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  @keyframes popin { from { transform: scale(.2); opacity: 0; } }
+  @keyframes flake { to { transform: translateY(105vh) rotate(360deg); } }
+  @keyframes shake { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+
+  /* ---------- intro ---------- */
+  #intro { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; text-align: center; z-index: 3; }
+  #intro.off { display: none; }
+  #intro h1 { font-size: clamp(26px, 7vw, 46px); text-shadow: 0 0 18px #ffd86b; letter-spacing: 2px; }
+  #intro p { opacity: .8; }
+
+  /* ---------- gifts under the tree ---------- */
+  #pick { position: fixed; inset: 0; display: none; z-index: 6; pointer-events: none; }
+  #pick.on { display: block; }
+  #pick .title { display: none; position: absolute; top: 3vh; width: 100%; text-align: center; }
+  #pick.ready .title { display: block; animation: popin .6s cubic-bezier(.3,1.6,.5,1) both; }
+  #pick h2 { font-size: clamp(30px, 8vw, 48px); font-style: italic; text-shadow: 0 0 14px #ffd86b, 3px 3px 0 #1f7a4a; }
+  #pick .sub { color: #ffe9a8; font-size: 14px; }
+  .gift { position: absolute; aspect-ratio: 1; cursor: pointer; animation: popin .6s cubic-bezier(.3,1.6,.5,1) both; }
+  #pick.ready .gift { pointer-events: auto; }
+  #pick.ready .gift:not(.done):not(.open) { animation: bob 2.4s ease-in-out infinite; }
+  #pick.ready .gift:not(.done):hover, .gift.open { animation: shake .35s infinite !important; }
+  .gift .box { position: absolute; left: 6%; right: 6%; bottom: 0; height: 70%; border-radius: 8px; background: var(--c); box-shadow: inset 0 -10px 0 #0002, 0 0 20px #fff3; }
+  .gift .lid { position: absolute; left: 0; right: 0; top: 18%; height: 20%; border-radius: 8px; background: var(--c); box-shadow: inset 0 -6px 0 #0002; transition: transform .7s cubic-bezier(.3,1.4,.6,1), opacity .7s; z-index: 2; }
+  .gift .rib { position: absolute; left: 44%; width: 12%; top: 0; bottom: 0; background: var(--r); }
+  .gift .knot { position: absolute; left: 50%; top: -4%; transform: translateX(-50%); font-size: calc(var(--gs) * .34); z-index: 3; transition: transform .7s, opacity .7s; }
+  .gift.lifted .lid, .gift.lifted .knot { transform: translate(40%, -160%) rotate(35deg); opacity: 0; }
+  .gift.done { opacity: .45; animation: none !important; }
+
+  /* ---------- Pooh ---------- */
+  #pooh { position: fixed; display: none; z-index: 7; transform-origin: 50% 100%; pointer-events: none; }
+  #pooh svg { display: block; width: 100%; overflow: visible; }
+  /* 体は canvas の3D粒で描く。SVG は動きの「骨」として使い、葉っぱとハチだけ見せる */
+  #pooh svg > :not(#pHead):not(#bee), #pHead > :not(#pLeaves) { opacity: 0; }
+  #pooh:not(.landed) #pLeaves, #pooh:not(.landed) #bee { opacity: 0; }
+  #pc { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; }
+  #pHead, #pLeaves path, #pArmR { transform-box: fill-box; }
+  #pHead { transform-origin: 50% 90%; }
+  #pArmR { transform-origin: 20% 20%; }
+  #pooh .say { position: absolute; left: 82%; bottom: 78%; width: max-content; max-width: 40vw; line-height: 1.5; background: #fff; color: #7a4a16; border: 3px solid #e8a33d;
+               border-radius: 16px; padding: 4px 12px; font-size: 14px; display: none; }
+  #pooh .say.on { display: block; animation: popin .4s cubic-bezier(.3,1.6,.5,1); }
+
+  /* ---------- cutscene ---------- */
+  .bar { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 8; transition: height .6s; }
+  .bar.t { top: 0; } .bar.b { bottom: 0; }
+  body.cine .bar { height: 6vh; }
+  /* ---------- gift contents: fly out of the box, float in the scene ---------- */
+  #scene2 { position: fixed; inset: 0; z-index: 10; display: none; color: #2b5d4a; cursor: pointer; }
+  #scene2.on { display: block; }
+  body:has(#scene2.on) #pick .title { opacity: 0; transition: opacity .4s; }
+  .panel { position: absolute; inset: 0; display: none; }
+  .panel.on { display: block; }
+  .panel h3 { position: absolute; top: 6vh; width: 100%; text-align: center; font-size: clamp(24px, 6.5vw, 40px); color: #fff; font-style: italic; text-shadow: 0 0 14px #ffd86b, 3px 3px 0 #1f7a4a; }
+  .hint { position: absolute; bottom: 2vh; width: 100%; text-align: center; font-size: 12px; color: #fff9; }
+  /* snow globe */
+  .globe { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(50vw, 280px); filter: drop-shadow(0 0 24px #9cd3f088); }
+  .glass { width: 100%; aspect-ratio: 1; border-radius: 50%; position: relative; overflow: hidden;
+           background: radial-gradient(circle at 50% 30%, #2d4f8f, #13234a); box-shadow: inset -12px -12px 40px #fff3, inset 10px 10px 30px #fff5, 0 0 0 6px #ffffffaa; }
+  .glass .ground { position: absolute; left: -10%; right: -10%; bottom: -12%; height: 42%; background: #fff; border-radius: 50%; }
+  .glass .town { position: absolute; bottom: 14%; width: 100%; text-align: center; font-size: min(11vw, 60px); letter-spacing: -4px; }
+  .glass .moon { position: absolute; top: 12%; right: 22%; font-size: min(7vw, 36px); }
+  .glass i { position: absolute; top: -6px; width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: flake linear infinite; }
+  .glass::after { content: ""; position: absolute; left: 18%; top: 10%; width: 22%; height: 14%; border-radius: 50%; background: #ffffff55; transform: rotate(-30deg); }
+  .stand { width: 84%; margin: -8% auto 0; height: min(15vw, 80px); background: linear-gradient(#b8572b, #7a3214); border-radius: 12px 12px 30px 30px; position: relative;
+           display: flex; align-items: center; justify-content: center; color: #ffe2a8; font-size: min(3.6vw, 18px); font-style: italic; box-shadow: inset 0 6px 0 #d97a45; }
+  .gb { position: absolute; background: #fff; color: #3a3a3a; border: 2px solid #333; border-radius: 50%; padding: 12px 16px; font-size: clamp(12px, 3.4vw, 16px);
+        max-width: 38vw; text-align: center; white-space: pre-line; animation: popin .5s cubic-bezier(.3,1.6,.5,1) both; }
+
+  /* memory book */
+  .book { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(90vw, 560px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .polaroid { background: #fff; padding: 6px 6px 22px; box-shadow: 0 0 18px #fff6; transform: rotate(var(--rot)); position: relative; animation: popin .5s both; }
+  .polaroid .ph { aspect-ratio: 1; background: #e9f4fb center/cover; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+  .polaroid span { position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-size: 11px; color: #777; }
+  .polaroid::before { content: ""; position: absolute; top: -8px; left: 35%; width: 30%; height: 14px; background: #ffd1dc99; transform: rotate(-4deg); }
+
+  /* letter */
+  .paper { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(82vw, 440px); height: min(50vh, 440px); overflow: auto;
+           background: #eaf7ff repeating-linear-gradient(transparent 0 31px, #9fcfee 31px 32px); border: 6px solid #fff; border-radius: 20px;
+           box-shadow: 0 0 0 4px #9fd7f5, 0 0 40px #9fd7f5aa; padding: 20px 22px 20px 26px; color: #2c5a85; line-height: 32px; white-space: pre-wrap; font-size: 16px; }
+  .confetti { position: fixed; top: -20px; width: 9px; height: 13px; z-index: 40; pointer-events: none; animation: drop linear forwards; }
+  @keyframes drop { to { transform: translateY(110vh) rotate(720deg); } }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<!-- ============ ここを書き換えてね ============ -->
+<script>
+const CONFIG = {
+  title: "Merry Christmas",
+  name: "プーさん",
+  // 落ちた直後のセリフ
+  linesFall: ["いたたた……💫"],
+  // 立ち上がったあとのセリフ
+  linesStand: [
+    "ふぅ……ツリーの中に落っこちちゃった🍯",
+    "あれ？ツリーの下にプレゼントがあるよ！",
+    "きみへのプレゼントみたい。どれを開けるか選んで？ぼくが開けてあげる！",
+  ],
+  // プレゼントの色（左・まんなか・右）。中身は順に「スノードーム」「思い出アルバム」「お手紙」
+  gifts: [
+    { color: "#e8364f", ribbon: "#ffd23f" },
+    { color: "#2f9e62", ribbon: "#ff8fab" },
+    { color: "#4a7bd9", ribbon: "#ffffff" },
+  ],
+  // スノードームのまわりの吹き出し
+  bubbles: ["きみといる冬が\nいちばんあったかい", "ほしいものは\nきみだけ", "いつも\nありがとう", "来年もいっしょに\nいようね"],
+  // 思い出アルバム：写真ファイルを index.html と同じ場所に置いて名前を書く（空なら📷）
+  photos: [
+    { src: "", caption: "はじめての写真" },
+    { src: "", caption: "おでかけ" },
+    { src: "", caption: "おいしかったね" },
+    { src: "", caption: "わらった日" },
+    { src: "", caption: "なつのおもいで" },
+    { src: "", caption: "これからも" },
+  ],
+  letter: "メリークリスマス！\n\n今年もいっしょに過ごしてくれてありがとう。\n寒い日も、きみといるとあったかいです。\n\nこれからもたくさん笑おうね。\n来年もよろしくね🎄\n\n　　　　　　　　　　より",
+};
+</script>
+<!-- ========================================== -->
+
+<div id="intro">
+  <div class="bob" style="font-size:64px">🎄</div>
+  <h1 id="ttl"></h1>
+  <button class="btn" id="startBtn">タップしてはじめる</button>
+  <p>🔊 音が出ます</p>
+</div>
+
+<div id="pick">
+  <div class="title"><h2>Pick a Gift</h2><div class="sub">ツリーの下のプレゼントをひとつえらんでね</div></div>
+</div>
+
+<canvas id="pc"></canvas>
+<div id="pooh"><div class="say"></div></div>
+
+<div class="bar t"></div><div class="bar b"></div>
+<div id="scene2">
+  <div class="panel" id="p0">
+    <div class="globe">
+      <div class="glass"><div class="moon">🌙</div><div class="ground"></div><div class="town">🏠⛄🎄</div></div>
+      <div class="stand">Merry Christmas</div>
+    </div>
+  </div>
+  <div class="panel" id="p1"><h3>Our Memory Book</h3><div class="book"></div></div>
+  <div class="panel" id="p2"><div class="paper"></div></div>
+  <div class="hint">タップでしまう</div>
+</div>
+
+<script>
+// ---------- プーさん（A.A.ミルン原作のくまをイメージしたコード描画） ----------
+const POOH = `<svg viewBox="0 0 200 250" xmlns="http://www.w3.org/2000/svg" stroke="#b9781c" stroke-width="2.5">
+  <ellipse cx="68" cy="230" rx="27" ry="17" fill="#eaa733"/><ellipse cx="132" cy="230" rx="27" ry="17" fill="#eaa733"/>
+  <ellipse cx="100" cy="172" rx="62" ry="62" fill="#f6bd45"/>
+  <ellipse cx="100" cy="184" rx="40" ry="40" fill="#fcd77f" stroke="none"/>
+  <g id="pArmL"><ellipse cx="42" cy="168" rx="17" ry="27" fill="#f6bd45" transform="rotate(22 42 168)"/></g>
+  <g id="pArmR"><ellipse cx="158" cy="168" rx="17" ry="27" fill="#f6bd45" transform="rotate(-22 158 168)"/></g>
+  <g id="pot" transform="translate(6 168)">
+    <path d="M6 10 Q0 40 14 54 H50 Q64 40 58 10 Z" fill="#c8793a"/>
+    <rect x="2" y="2" width="60" height="12" rx="6" fill="#d98c4a"/>
+    <path d="M10 14 Q14 26 20 16 Q26 30 32 16 Q40 26 46 15" fill="#ffcf3f" stroke="#e5a91c"/>
+    <text x="32" y="42" font-size="11" text-anchor="middle" fill="#fff3d6" stroke="none" font-family="Georgia,serif" font-weight="bold">HONEY</text>
+  </g>
+  <g id="pHead">
+    <circle cx="50" cy="42" r="21" fill="#f6bd45"/><circle cx="150" cy="42" r="21" fill="#f6bd45"/>
+    <circle cx="50" cy="42" r="10" fill="#eaa733" stroke="none"/><circle cx="150" cy="42" r="10" fill="#eaa733" stroke="none"/>
+    <ellipse cx="100" cy="84" rx="66" ry="58" fill="#f6bd45"/>
+    <ellipse cx="100" cy="104" rx="30" ry="22" fill="#fcd77f" stroke="none"/>
+    <ellipse cx="100" cy="92" rx="11" ry="8" fill="#3b2412" stroke="none"/>
+    <path d="M90 110 Q100 118 110 110" fill="none" stroke="#3b2412" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="72" cy="76" rx="4.5" ry="6" fill="#2b1a0e" stroke="none"/><ellipse cx="128" cy="76" rx="4.5" ry="6" fill="#2b1a0e" stroke="none"/>
+    <path d="M64 62 Q72 58 80 62 M120 62 Q128 58 136 62" fill="none" stroke="#b9781c" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="56" cy="100" rx="10" ry="6" fill="#ff9aa8" opacity=".55" stroke="none"/><ellipse cx="144" cy="100" rx="10" ry="6" fill="#ff9aa8" opacity=".55" stroke="none"/>
+    <g id="pLeaves" stroke="#14632e" stroke-width="1.5">
+      <path d="M70 30 q10 -14 24 -2 q-12 12 -24 2z" fill="#2fa052"/>
+      <path d="M98 24 q12 -12 22 2 q-12 10 -22 -2z" fill="#3cb35a"/>
+      <path d="M118 36 q14 -8 22 6 q-14 6 -22 -6z" fill="#1e7a3a"/>
+      <path d="M84 40 q8 -10 16 0 q-8 8 -16 0z" fill="#5fcf6f"/>
+    </g>
+  </g>
+  <g id="bee" stroke="#333" stroke-width="1.2">
+    <ellipse cx="178" cy="14" rx="9" ry="6" fill="#ffd23f"/><path d="M175 9 v10 M180 9 v10" stroke-width="2"/>
+    <ellipse cx="174" cy="5" rx="5" ry="7" fill="#e6f6ff" opacity=".85"/><ellipse cx="182" cy="5" rx="5" ry="7" fill="#e6f6ff" opacity=".85"/>
+  </g>
+</svg>`;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const P = $('#pooh'); P.insertAdjacentHTML('beforeend', POOH);
+const PS = P.querySelector('svg');
+$('#ttl').textContent = CONFIG.title; document.title = CONFIG.title + " 🎄";
+
+// ---------- 効果音（WebAudio、ファイル不要） ----------
+let ac;
+function tone(freq, t = 0, dur = .25, type = "sine", vol = .15) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.001, s + dur);
+  o.connect(g).connect(ac.destination); o.start(s); o.stop(s + dur);
+}
+const chime = () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i * .09, .5, "triangle", .08));
+const slide = (a, b, d = .5) => { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime;
+  o.frequency.setValueAtTime(a, s); o.frequency.exponentialRampToValueAtTime(b, s + d);
+  g.gain.setValueAtTime(.15, s); g.gain.exponentialRampToValueAtTime(.001, s + d); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + d); };
+const rustle = () => { for (let i = 0; i < 8; i++) tone(rnd(150, 400), i * .04, .08, "sawtooth", .03); };
+const blip = () => tone(880 + Math.random() * 200, 0, .05, "square", .025);
+// Jingle Bells（パブリックドメイン）をオルゴール風に
+function jingle() {
+  const E = 659, G = 784, C = 523, D = 587, F = 698, q = .28;
+  [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],[F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2]]
+    .reduce((t, [f, d]) => (tone(f, t, d * q + .3, "triangle", .07), tone(f * 2, t, .15, "sine", .02), t + d * q), 0);
+}
+
+// ---------- キャンバス：星・雪・パーティクルツリー ----------
+const cv = $('#sky'), ctx = cv.getContext('2d');
+let W, H;
+function resize() { const dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  for (const c of [cv, $('#pc')]) { c.width = W * dpr; c.height = H * dpr; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); } }
+addEventListener('resize', resize); resize();
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const stars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(.3, 1.4), p: rnd(0, 6) }));
+const snow = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(1, 3), v: rnd(.02, .06), w: rnd(0, 6) }));
+const LEAF = ["#1e7a3a", "#2a9a4a", "#3cb35a", "#167030", "#5fcf6f"];
+const leaves = Array.from({ length: 1800 }, () => {
+  const y = Math.pow(Math.random(), .75);
+  return { y, th: rnd(0, Math.PI * 2), rr: y * rnd(.55, 1), sx: rnd(-1, 1), d: y * 1.2 + rnd(0, .8), c: LEAF[Math.random() * 5 | 0], s: rnd(.8, 2.2) };
+});
+const garland = Array.from({ length: 360 }, (_, i) => { const t = i / 360; return { y: .05 + t * .95, th: t * Math.PI * 2 * 5.5, rr: (.05 + t * .95) * 1.04, d: t * 1.4 }; });
+const lights = Array.from({ length: 46 }, () => { const y = rnd(.12, .95); return { y, th: rnd(0, Math.PI * 2), rr: y * 1.02, c: ["#ff4d6d", "#ffd23f", "#4dd6ff", "#b388ff", "#7dff9a", "#ff9f43"][Math.random() * 6 | 0], p: rnd(0, 6) }; });
+const base = Array.from({ length: 500 }, () => ({ a: rnd(0, Math.PI * 2), r: Math.sqrt(Math.random()) }));
+const bursts = [];
+
+let treeT = -1, treeStart = 0, shake = 0, last = 0;   // treeT: ツリー演出の経過秒（-1 = まだ）
+const geo = () => { const tH = Math.min(H * .56, W * 1.05); return { tH, R: tH * .38, cx: W / 2, top: H * .47 - tH * .55 }; };
+const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3);
+function burst(x, y, n) { for (let i = 0; i < n; i++) bursts.push({ x, y, vx: rnd(-4, 4), vy: rnd(-5, 1), l: 1, c: LEAF[i % 5], s: rnd(2, 4) }); }
+
+function frame(now) {
+  const t = now / 1000, dt = Math.min(t - last, .1); last = t;
+  ctx.clearRect(0, 0, W, H);
+  for (const s of stars) { ctx.globalAlpha = .4 + .6 * Math.abs(Math.sin(t + s.p)); ctx.fillStyle = "#fff"; ctx.fillRect(s.x * W, s.y * H, s.r, s.r); }
+
+  if (treeStart) {
+    treeT = Math.max(0, t - treeStart);   // 実時間基準（タブが重くてもセリフ進行とずれない）
+    const { tH, R, cx, top } = geo(), rot = t * .5;
+    const sx = shake > 0 ? Math.sin(t * 50) * shake * 9 : 0; shake = Math.max(0, shake - dt);
+    const PT = (y, th, rr) => { const a = th + rot; return [cx + sx * (1 - y * .5) + Math.cos(a) * rr * R, top + y * tH + Math.sin(a) * rr * R * .18, Math.sin(a)]; };
+
+    const bp = ease(treeT / 1.5);
+    ctx.fillStyle = "#bfe6ff";
+    for (const b of base) { ctx.globalAlpha = .5 * bp; ctx.fillRect(cx + Math.cos(b.a + rot * .3) * b.r * R * 1.45 * bp, top + tH + Math.sin(b.a + rot * .3) * b.r * R * .22, 1.6, 1.6); }
+
+    for (const l of leaves) {   // 葉っぱ：下からキラキラ集まる
+      const k = ease((treeT - l.d) / 1.4); if (k <= 0) continue;
+      const [x, y, z] = PT(l.y, l.th, l.rr), fx = cx + l.sx * W * .6, fy = H + 20;
+      ctx.globalAlpha = (.55 + .45 * z) * k; ctx.fillStyle = l.c;
+      ctx.fillRect(fx + (x - fx) * k, fy + (y - fy) * k, l.s, l.s);
+    }
+    ctx.globalCompositeOperation = "lighter";
+    for (const g of garland) {
+      const k = ease((treeT - 3.2 - g.d) / .3); if (k <= 0) continue;
+      const [x, y, z] = PT(g.y, g.th, g.rr); if (z < -.2) continue;
+      ctx.globalAlpha = k * (.5 + .5 * z); ctx.fillStyle = "#ff4060"; ctx.fillRect(x, y, 2.2, 2.2);
+    }
+    for (const L of lights) {
+      const k = ease((treeT - 5 - L.y) / .4); if (k <= 0) continue;
+      const [x, y, z] = PT(L.y, L.th, L.rr); if (z < -.3) continue;
+      const tw = .55 + .45 * Math.sin(t * 3 + L.p), r = (4 + 3 * tw) * k;
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, r * 3);
+      gr.addColorStop(0, "#fff"); gr.addColorStop(.25, L.c); gr.addColorStop(1, "transparent");
+      ctx.globalAlpha = k; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 7); ctx.fill();
+    }
+    const sk = ease((treeT - 6.2) / .6);
+    if (sk > 0) {
+      const sy = top - 6, sr = 16 * sk * (1 + .08 * Math.sin(t * 4)), scx = cx + sx * .5;
+      const gr = ctx.createRadialGradient(scx, sy, 0, scx, sy, sr * 3); gr.addColorStop(0, "#fff8c0"); gr.addColorStop(1, "transparent");
+      ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(scx, sy, sr * 3, 0, 7); ctx.fill();
+      ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#ffd23f"; ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? sr * .45 : sr; ctx.lineTo(scx + Math.cos(a) * rr, sy + Math.sin(a) * rr); }
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+  for (let i = bursts.length - 1; i >= 0; i--) {   // 葉っぱが飛び散る
+    const b = bursts[i]; b.vy += 9 * dt; b.x += b.vx * dt * 60; b.y += b.vy * dt * 60; b.l -= dt * .8;
+    if (b.l <= 0) { bursts.splice(i, 1); continue; }
+    ctx.globalAlpha = b.l; ctx.fillStyle = b.c; ctx.fillRect(b.x, b.y, b.s, b.s);
+  }
+  ctx.fillStyle = "#fff";
+  for (const s of snow) {
+    s.y += s.v * dt; if (s.y > 1) { s.y = -.02; s.x = Math.random(); }
+    ctx.globalAlpha = .8; ctx.beginPath(); ctx.arc(s.x * W + Math.sin(t + s.w) * 12, s.y * H, s.r, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  drawPooh(t, dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- 3D パーティクルのプーさん ----------
+// SVG 座標(0..200 x 0..250)に z(手前+)を足した点群。体のパーツごとに色・法線を持つ
+const pctx = $('#pc').getContext('2d');
+const C = { gold: [242, 179, 61], light: [252, 215, 127], dark: [43, 26, 14], ear: [224, 152, 42], red: [224, 48, 61], white: [255, 255, 255],
+            pot: [184, 105, 46], honey: [255, 207, 63], pink: [255, 154, 168] };
+const pts = [];
+function ell(cx, cy, cz, rx, ry, rz, n, col, part = 0, keep) {
+  for (let i = 0; i < n; i++) {
+    let u = [rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)]; const m = Math.hypot(...u); if (m > 1 || m < .05) { i--; continue; }
+    u = u.map(v => v / m); if (keep && !keep(u)) continue;
+    pts.push({ p: [cx + u[0] * rx, cy + u[1] * ry, cz + u[2] * rz], n: u, col: typeof col === 'function' ? col(u) : col, part });
+  }
+}
+const add = (p, n, col, part = 0) => pts.push({ p, n, col, part });
+ell(70, 228, 8, 26, 16, 24, 180, C.gold); ell(130, 228, 8, 26, 16, 24, 180, C.gold);                    // あし
+ell(100, 172, 0, 61, 61, 54, 1800, u => u[2] > .55 && Math.abs(u[0]) < .55 ? C.light : C.gold);       // まんまるおなか
+ell(46, 172, 16, 16, 28, 16, 170, C.gold); ell(154, 172, 16, 16, 28, 16, 170, C.gold, 2);              // うで（右は箱をあける腕）
+for (let i = 0; i < 260; i++) { const a = rnd(0, 7), h = Math.random(); add([38 + Math.cos(a) * 20, 184 + h * 40, 44 + Math.sin(a) * 20], [Math.cos(a), 0, Math.sin(a)], h < .12 ? [150, 80, 30] : C.pot); }  // はちみつのつぼ
+for (let i = 0; i < 90; i++) { const a = rnd(0, 7), r = Math.sqrt(Math.random()) * 19; add([38 + Math.cos(a) * r, 183, 44 + Math.sin(a) * r], [0, -.6, .8], C.honey); }
+for (let i = 0; i < 40; i++) add([30 + rnd(-3, 3), 184 + rnd(0, 18), 63], [0, 0, 1], C.honey);
+for (let i = 0; i < 620; i++) {                                                                         // しましまマフラー
+  const a = rnd(0, 7), b = rnd(0, 7), R = 50, r = 9;
+  add([100 + (R + r * Math.cos(b)) * Math.cos(a), 136 + r * Math.sin(b), (R + r * Math.cos(b)) * Math.sin(a) * .95], [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)], (a * 3 | 0) % 2 ? C.red : C.white);
+}
+ell(76, 166, 52, 10, 24, 6, 120, u => (u[1] * 3 + 3 | 0) % 2 ? C.red : C.white);
+ell(100, 84, 0, 64, 56, 54, 1800, C.gold, 1);                                                           // あたま
+ell(50, 38, -6, 19, 19, 13, 170, u => u[2] > .5 ? C.ear : C.gold, 1); ell(150, 38, -6, 19, 19, 13, 170, u => u[2] > .5 ? C.ear : C.gold, 1);
+ell(100, 104, 42, 28, 20, 20, 300, C.light, 1, u => u[2] > -.2);                                        // はなづら
+ell(100, 92, 62, 11, 8, 7, 110, C.dark, 1);                                                             // はな
+ell(73, 72, 50, 4.5, 6, 3, 60, C.dark, 1); ell(127, 72, 50, 4.5, 6, 3, 60, C.dark, 1);                 // 点の目
+for (let i = 0; i < 50; i++) { const s = rnd(-1, 1); add([100 + s * 11, 108 + 6 * (1 - s * s), 62 - s * s * 8], [0, 0, 1], C.dark, 1); }  // にっこり
+ell(55, 100, 40, 9, 6, 4, 50, C.pink, 1, u => u[2] > 0); ell(145, 100, 40, 9, 6, 4, 50, C.pink, 1, u => u[2] > 0);
+const buf = pts.map(() => ({ x: 0, y: 0, z: 0, c: '' })), shadeCache = {};
+const LIGHT = [-.4, -.55, .73];
+let spin = false, pYaw = 0, pPitch = 0;
+const wrapA = a => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+const angleOf = el => { const m = new DOMMatrix(getComputedStyle(el).transform === 'none' ? undefined : getComputedStyle(el).transform); return Math.atan2(m.b, m.a); };
+
+function drawPooh(t, dt) {
+  pctx.clearRect(0, 0, W, H);
+  if (P.style.display !== 'block' || P.style.visibility === 'hidden') return;
+  if (spin) { pYaw += dt * 9; pPitch += dt * 5; }
+  else { pYaw = wrapA(pYaw); pPitch = wrapA(pPitch); pYaw += (Math.sin(t * .9) * .35 - pYaw) * Math.min(1, dt * 4); pPitch += (0 - pPitch) * Math.min(1, dt * 4); }
+  const cs = getComputedStyle(P), pw = L.pw, ph = L.ph;
+  const M = new DOMMatrix().translate(L.px + pw / 2, L.py + ph).multiply(new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform))
+    .translate(-pw / 2, -ph).translate(pw / 2, ph / 2).multiply(new DOMMatrix(getComputedStyle(PS).transform === 'none' ? undefined : getComputedStyle(PS).transform))
+    .translate(-pw / 2, -ph / 2).scale(pw / 200);
+  const ha = angleOf(PS.querySelector('#pHead')), aa = angleOf(PS.querySelector('#pArmR'));
+  const cy = Math.cos(pYaw), sy = Math.sin(pYaw), cp = Math.cos(pPitch), sp = Math.sin(pPitch), size = Math.max(2.2, 7 * Math.hypot(M.a, M.b));
+  for (let i = 0; i < pts.length; i++) {
+    const q = pts[i], o = buf[i];
+    let x = q.p[0] - 100, y = q.p[1] - 150, z = q.p[2], nx = q.n[0], ny = q.n[1], nz = q.n[2];
+    const ang = q.part === 1 ? ha : q.part === 2 ? aa : 0;
+    if (ang) {   // 首ふり・腕あげ
+      const [px, py] = q.part === 1 ? [0, -21] : [48, -5], c = Math.cos(ang), s = Math.sin(ang);
+      [x, y] = [px + (x - px) * c - (y - py) * s, py + (x - px) * s + (y - py) * c]; [nx, ny] = [nx * c - ny * s, nx * s + ny * c];
+    }
+    [y, z] = [y * cp - z * sp, y * sp + z * cp]; [ny, nz] = [ny * cp - nz * sp, ny * sp + nz * cp];
+    [x, z] = [x * cy + z * sy, -x * sy + z * cy]; [nx, nz] = [nx * cy + nz * sy, -nx * sy + nz * cy];
+    const f = 1 + z / 700, X = 100 + x * f, Y = 150 + y * f;
+    o.x = M.a * X + M.c * Y + M.e; o.y = M.b * X + M.d * Y + M.f; o.z = z;
+    const lv = Math.max(0, Math.min(7, (.45 + .55 * Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2])) * 7 | 0)), key = q.col + lv;
+    o.c = shadeCache[key] || (shadeCache[key] = `rgb(${q.col.map(v => v * (.5 + lv * .09) | 0)})`);
+  }
+  const order = buf.slice().sort((a, b) => a.z - b.z);
+  pctx.globalAlpha = +cs.opacity;
+  for (const o of order) { pctx.fillStyle = o.c; pctx.fillRect(o.x - size / 2, o.y - size / 2, size, size); }
+  pctx.globalAlpha = 1;
+}
+
+// ---------- レイアウト（canvas と同じ geo() を使う） ----------
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let L = {};   // 現在の配置
+function layout() {
+  const { tH, R, cx, top } = geo(), gs = Math.max(56, Math.min(R * .55, 130)), floor = top + tH + R * .12;
+  const pw = Math.max(110, Math.min(R * .8, 190)), ph = pw * 1.25, pb = Math.min(floor + ph * .95, H - 6);
+  L = { gs, floor, pw, ph, px: cx - pw / 2, py: pb - ph, giftX: [-.82, 0, .82].map(o => cx + o * R) };
+  $$('.gift').forEach((el, i) => {
+    const s = i === 1 ? gs * 1.1 : gs;
+    Object.assign(el.style, { width: s + 'px', left: L.giftX[i] - s / 2 + 'px', top: floor - s + 'px' });
+    el.style.setProperty('--gs', s + 'px');
+  });
+  Object.assign(P.style, { width: pw + 'px', left: L.px + 'px', top: L.py + 'px' });
+}
+addEventListener('resize', layout);
+
+// プーさんの動き（Web Animations）
+const move = (frames, ms, easing = 'ease') => P.animate(frames, { duration: ms, easing, fill: 'forwards' }).finished;
+const say = txt => {
+  const s = P.querySelector('.say'), right = L.px + L.pw / 2 + poohDx > W * .6;   // 画面右寄りなら吹き出しを左側に
+  Object.assign(s.style, { left: right ? 'auto' : '82%', right: right ? '82%' : 'auto' });
+  s.textContent = txt; s.classList.toggle('on', !!txt);
+};
+let poohDx = 0;
+
+async function poohFalls() {
+  const g = geo();
+  document.body.classList.add('cine');
+  await wait(500);
+  P.style.display = 'block'; spin = true;
+  const midY = g.top + g.tH * .4 - L.py - L.ph / 2, lowY = g.top + g.tH * .8 - L.py - L.ph;
+  slide(900, 200, 1.1);
+  await move([{ transform: `translate(0, ${-L.py - L.ph - 40}px) rotate(0)` }, { transform: `translate(0, ${midY}px) rotate(120deg) scale(.6)`, opacity: .9 }], 1100, 'cubic-bezier(.5,0,.9,.6)');
+  // ツリーの中でガサガサ
+  P.style.visibility = 'hidden'; shake = 1.2; rustle(); burst(g.cx, g.top + g.tH * .4, 70);
+  await wait(500); burst(g.cx + 10, g.top + g.tH * .65, 50); rustle();
+  await wait(500);
+  P.style.visibility = 'visible';
+  await move([{ transform: `translate(0, ${lowY}px) scale(.85)` }, { transform: 'translate(0, 6%) scale(1.15, .72)' }], 450, 'ease-in');
+  spin = false; P.classList.add('landed');
+  tone(120, 0, .2, "sine", .3); burst(g.cx, L.py + L.ph, 25);
+  move([{ transform: 'translate(0, 6%) scale(1.15, .72)' }, { transform: 'translate(0, 6%) scale(1.05, .8)' }], 300);  // 座りこみ
+  PS.querySelector('#pHead').animate([{ transform: 'rotate(-8deg)' }, { transform: 'rotate(8deg)' }], { duration: 900, iterations: 3, direction: 'alternate', easing: 'ease-in-out' });
+  say('💫');
+}
+
+async function shakeOffLeaves() {
+  say('');
+  const head = PS.querySelector('#pHead');
+  await head.animate([0, -18, 18, -18, 18, -12, 12, 0].map(d => ({ transform: `rotate(${d}deg)` })), { duration: 900, easing: 'ease-in-out' }).finished;
+  rustle();
+  PS.querySelectorAll('#pLeaves path').forEach((lf, i) => {
+    const dir = i % 2 ? 1 : -1;
+    lf.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dir * rnd(30, 70)}px, ${rnd(40, 70)}px) rotate(${dir * 200}deg)`, opacity: 1, offset: .6 },
+                { transform: `translate(${dir * rnd(60, 100)}px, ${rnd(160, 220)}px) rotate(${dir * 400}deg)`, opacity: 0 }], { duration: 1400, easing: 'ease-in', fill: 'forwards' });
+  });
+  await wait(900);
+  slide(300, 700, .35);
+  await move([{ transform: 'translate(0, 6%) scale(1.05, .8)' }, { transform: 'translate(0, -8%) scale(.95, 1.08)', offset: .6 }, { transform: 'none' }], 650, 'cubic-bezier(.3,1.4,.6,1)');
+  say('よいしょ！'); await wait(900); say('');
+}
+
+function cutscene(lines) {
+  return new Promise(async done => {
+    for (const line of lines) {
+      let n = 0, skip = false; const tap = () => skip = true;
+      addEventListener('pointerdown', tap);
+      while (n < line.length && !skip) { say(line.slice(0, ++n)); if (n % 2) blip(); await wait(55); }
+      say(line);
+      for (let w = 0; w < 1400 + line.length * 40 && !(skip && w > 300); w += 50) await wait(50);
+      removeEventListener('pointerdown', tap);
+    }
+    say(''); done();
+  });
+}
+
+// ---------- 進行 ----------
+$('#startBtn').onclick = async () => {
+  if (treeStart) return;
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  $('#intro').classList.add('off');
+  treeStart = performance.now() / 1000; treeT = 0; jingle(); layout();
+  await wait(7200);
+  await poohFalls();
+  await wait(600);
+  await cutscene(CONFIG.linesFall);
+  await shakeOffLeaves();
+  await cutscene(CONFIG.linesStand);
+  document.body.classList.remove('cine');
+  $('#pick').classList.add('on'); layout(); chime();
+  await wait(700);
+  $('#pick').classList.add('ready'); say('どれにする？🎁');
+};
+
+// ---------- プレゼント：プーさんが歩いていって開ける ----------
+let busy = false;
+CONFIG.gifts.forEach((g, i) => {
+  const el = document.createElement('div');
+  el.className = 'gift'; el.style.setProperty('--c', g.color); el.style.setProperty('--r', g.ribbon);
+  el.innerHTML = `<div class="box"><div class="rib"></div></div><div class="lid"><div class="rib"></div></div><div class="knot">🎀</div>`;
+  el.onclick = () => openGift(i, el);
+  $('#pick').appendChild(el);
+});
+
+async function openGift(i, el) {
+  if (busy) return; busy = true; say('');
+  const dx = L.giftX[i] - (L.px + L.pw / 2), dist = Math.abs(dx - poohDx);
+  if (dist > 4) {   // てくてく歩く
+    const ms = Math.max(500, dist * 6), steps = Math.max(2, Math.round(ms / 220));
+    const walk = PS.animate([{ transform: 'none' }, { transform: 'translateY(-6%) rotate(4deg)' }, { transform: 'none' }, { transform: 'translateY(-6%) rotate(-4deg)' }, { transform: 'none' }], { duration: 440, iterations: steps / 2 });
+    for (let k = 0; k < steps; k++) tone(k % 2 ? 300 : 360, k * .22, .06, "sine", .08);
+    await move([{ transform: `translate(${poohDx}px, 0)` }, { transform: `translate(${dx}px, 0)` }], ms, 'linear');
+    walk.cancel(); poohDx = dx;
+  }
+  el.classList.add('open'); say('うーん……！');
+  await wait(900);
+  PS.querySelector('#pArmR').animate([{ transform: 'none' }, { transform: 'rotate(-120deg)' }, { transform: 'none' }], { duration: 700, easing: 'ease-out' });
+  await move([{ transform: `translate(${dx}px, 0)` }, { transform: `translate(${dx}px, -28%)` }, { transform: `translate(${dx}px, 0)` }], 500, 'ease-out');
+  el.classList.remove('open'); el.classList.add('lifted'); slide(400, 1200, .3); chime(); confetti();
+  say('じゃーん！✨');
+  await wait(1300);
+  el.classList.add('done');
+  const r = el.getBoundingClientRect(), sc = $('#scene2');
+  sc.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+  sc.classList.add('on'); showPanel(i); slide(500, 1500, .5);
+  await sc.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], { duration: 900, easing: 'ease-out' }).finished;
+  busy = false;
+}
+
+$('#scene2').onclick = async () => {   // 箱にしまう
+  const sc = $('#scene2'); if (busy) return; busy = true;
+  clearInterval(letterTimer); slide(1200, 400, .4);
+  await sc.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0)', opacity: 0 }], { duration: 500, easing: 'ease-in' }).finished;
+  sc.classList.remove('on'); busy = false;
+  say($$('.gift:not(.done)').length ? 'ほかのも開けてみて！' : 'メリークリスマス！🎄');
+};
+
+// ---------- プレゼントの中身 ----------
+let letterTimer;
+function showPanel(i) {
+  $$('.panel').forEach((p, k) => p.classList.toggle('on', k === i));
+  const panel = $('#p' + i);
+  if (i === 0) {
+    panel.querySelectorAll('.gb').forEach(b => b.remove());
+    const pos = [["3%", "10%"], ["auto", "10%", "3%"], ["3%", "52%"], ["auto", "52%", "3%"]];
+    CONFIG.bubbles.forEach((txt, k) => {
+      const b = document.createElement('div'); b.className = 'gb'; b.textContent = txt;
+      const [l, t, r, bo] = pos[k % 4];
+      Object.assign(b.style, { left: l, top: t, right: r || 'auto', bottom: bo || 'auto', animationDelay: .5 + k * .5 + 's' });
+      panel.appendChild(b);
+    });
+    const glass = panel.querySelector('.glass');
+    if (!glass.querySelector('i')) for (let k = 0; k < 30; k++) {
+      const f = document.createElement('i'); f.style.left = rnd(0, 100) + '%';
+      f.style.animationDuration = rnd(3, 7) + 's'; f.style.animationDelay = -rnd(0, 7) + 's'; glass.appendChild(f);
+    }
+  }
+  if (i === 1) {
+    const book = panel.querySelector('.book'); book.innerHTML = "";
+    CONFIG.photos.forEach((p, k) => {
+      const d = document.createElement('div'); d.className = 'polaroid';
+      d.style.setProperty('--rot', (k % 2 ? 3 : -3) + 'deg'); d.style.animationDelay = k * .15 + 's';
+      d.innerHTML = `<div class="ph">📷</div><span></span>`;
+      d.querySelector('span').textContent = p.caption;
+      if (p.src) { const ph = d.querySelector('.ph'); ph.textContent = ""; ph.style.backgroundImage = `url("${encodeURI(p.src)}")`; }
+      book.appendChild(d);
+    });
+  }
+  if (i === 2) {
+    const paper = panel.querySelector('.paper'); let n = 0;
+    clearInterval(letterTimer); paper.textContent = "";
+    letterTimer = setInterval(() => { paper.textContent = CONFIG.letter.slice(0, ++n); if (n >= CONFIG.letter.length) clearInterval(letterTimer); }, 60);
+  }
+}
+
+function confetti() {
+  const cols = ["#ff4d6d", "#ffd23f", "#4dd6ff", "#7dff9a", "#b388ff", "#fff"];
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement('div'); c.className = 'confetti';
+    c.style.left = rnd(0, 100) + 'vw'; c.style.background = cols[i % cols.length];
+    c.style.animationDuration = rnd(1.8, 3.5) + 's'; c.style.animationDelay = rnd(0, .4) + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 4200);
+  }
+}
+</script>
+</body>
+</html>
